@@ -29,7 +29,7 @@ function Map_({ home, all }: { home: County; all: County[] }) {
   useNight(() => {
     const [x, y] = world(home.lon, home.lat), dark = new Map<number, number>([[home.fips, 1]]); for (const p of table) if (p.storms) dark.set(p.fips, 1 - p.kept / p.storms);
     const known = new Set([home.fips, ...table.filter(p => p.storms >= 4).map(p => p.fips)]), o = over(home, 430, 1.05, 0);
-    return { ...o, off: phone() ? [0, .1] : [.36, .02], dark, dim: f => table.length > 0 && !known.has(f), outline: c ? [c.fips] : [], hover: hov, marks: [{ x, y, kind: 'home', label: 'You' }, ...(c && !self ? [{ x: world(c.lon, c.lat)[0], y: world(c.lon, c.lat)[1], kind: 'place' as const, label: c.name }] : [])] };
+    return { ...o, off: phone() ? [0, .42] : [.36, .02], dark, dim: f => table.length > 0 && !known.has(f), outline: c ? [c.fips] : [], hover: hov, marks: [{ x, y, kind: 'home', label: 'You' }, ...(c && !self ? [{ x: world(c.lon, c.lat)[0], y: world(c.lon, c.lat)[1], kind: 'place' as const, label: c.name }] : [])] };
   }, [home, table, first, hov]);
   const save = () => { if (h && c) updateHousehold(h.id, { destFips: c.fips, travelMin: Math.max(driveMin(km(c.fips)), 15), destination: h.destFips === c.fips ? h.destination : h.destination && h.destFips === undefined ? h.destination : `Somewhere in ${placeName(c)}` }); };
   const say = (p: Place) => `kept its lights in ${p.kept} of ${p.storms}`;

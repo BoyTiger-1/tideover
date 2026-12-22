@@ -113,19 +113,22 @@ export class NightScene {
         out.push(P.x[i] + u * cs - v * sn, P.y[i] + u * sn + v * cs, P.county[i], hash(s + 4)); } }
     this.nReg = out.length / 4; if (this.gl) { this.regBuf ??= this.gl.createBuffer(); this.gl.bindBuffer(this.gl.ARRAY_BUFFER, this.regBuf); this.gl.bufferData(this.gl.ARRAY_BUFFER, new Float32Array(out), this.gl.DYNAMIC_DRAW); }
   }
-  private wake() { if (!this.raf) this.raf = requestAnimationFrame(this.frame); }
+  private at = 0;
+  private wake() { if (!this.raf) this.at = performance.now(); if (!this.raf) this.raf = requestAnimationFrame(this.frame); }
   private frame = () => {
     this.raf = 0; if (!this.W || document.hidden) return;
-    const s = this.shot, e = this.calm ? 1 : .085, c = this.cur; let moving = false;
+    // Eased by elapsed time, so a flight takes as long on a slow phone as on a fast laptop.
+    const now = performance.now(), dt = Math.min(120, now - this.at || 17); this.at = now;
+    const s = this.shot, ease = (k: number) => 1 - (1 - k) ** (dt / 16.7), e = this.calm ? 1 : ease(.085), c = this.cur; let moving = false;
     // Zoom on a log scale so a flight from the whole country to one town feels even.
     for (const k of ['x', 'y', 'pitch', 'yaw'] as const) { const d = s.cam[k] - c[k]; if (Math.abs(d) > (k === 'x' || k === 'y' ? c.dist * 2e-4 : 1e-4)) { c[k] += d * e; moving = true; } else c[k] = s.cam[k]; }
     { const d = Math.log(s.cam.dist / c.dist); if (Math.abs(d) > 1e-3) { c.dist *= Math.exp(d * e); moving = true; } else c.dist = s.cam.dist; }
     for (const i of [0, 1]) { const d = s.off[i] - this.off[i]; if (Math.abs(d) > 5e-4) { this.off[i] += d * e; moving = true; } else this.off[i] = s.off[i]; }
     this.mx += (this.tx - this.mx) * .06; this.my += (this.ty - this.my) * .06; if (Math.abs(this.tx - this.mx) + Math.abs(this.ty - this.my) > .002) moving = true;
-    if (this.base) { const cs = this.base.cs; for (let i = 0; i < cs.length; i++) { const t = s.dark?.get(cs[i].fips) ?? 0, d = t - this.f[i]; if (Math.abs(d) > .003) { this.f[i] += d * (s.fast ? .3 : this.calm ? 1 : .11); moving = true; } else this.f[i] = t; } }
+    if (this.base) { const cs = this.base.cs; for (let i = 0; i < cs.length; i++) { const t = s.dark?.get(cs[i].fips) ?? 0, d = t - this.f[i]; if (Math.abs(d) > .003) { this.f[i] += d * (s.fast ? ease(.3) : this.calm ? 1 : ease(.11)); moving = true; } else this.f[i] = t; } }
     const age = this.born ? Math.min(1, (performance.now() - this.born) / 900) : 0; if (this.born && age < 1) moving = true;
     if (moving || this.dirty) { this.dirty = false; this.draw(this.calm && this.born ? 1 : age); }
-    if (moving) this.wake();
+    if (moving) this.raf = requestAnimationFrame(this.frame);
   };
   private cam(): Cam { const k = this.cur.dist > 700 ? .25 : 1; return { ...this.cur, yaw: this.cur.yaw + this.mx * .05 * k, pitch: Math.min(1.55, this.cur.pitch + this.my * .03 * k) }; }
   private view() {
@@ -186,7 +189,7 @@ export class NightScene {
     else if (m.kind === 'dead') { x.strokeStyle = '#FFC021'; x.lineWidth = 1.5; x.beginPath(); x.arc(0, 0, 6, 0, 7); x.stroke(); }
     else if (m.kind === 'ring') { x.strokeStyle = '#FFC021'; x.lineWidth = 1.5; x.beginPath(); x.arc(0, 0, Math.max(3, m.r ?? 10), 0, 7); x.stroke(); }
     else { x.fillStyle = '#F7F0EA'; x.fillRect(-4, -4, 8, 8); }
-    if (m.label) { x.font = '500 16px "Atkinson Hyperlegible Next Variable",sans-serif'; const w = x.measureText(m.label).width, right = a + 24 + w > this.W - 8, lx = m.under ? -w / 2 : right ? -16 - w : 16, ly = m.under ? 30 : -9; x.fillStyle = '#0C0A09D9'; x.fillRect(lx - 6, ly - 16, w + 12, 23); x.fillStyle = m.kind === 'place' ? '#F7F0EA' : '#FFC021'; x.fillText(m.label, lx, ly); }
+    if (m.label) { x.font = '500 16px "Atkinson Hyperlegible Next Variable",sans-serif'; const w = x.measureText(m.label).width, right = a + 24 + w > this.W - 8, lx = m.under ? -w / 2 : !right ? 16 : a - 24 - w > 8 ? -16 - w : Math.min(-w / 2, this.W - 14 - w - a), ly = m.under || (right && a - 24 - w <= 8) ? 34 : -9; x.fillStyle = '#0C0A09D9'; x.fillRect(lx - 6, ly - 16, w + 12, 23); x.fillStyle = m.kind === 'place' ? '#F7F0EA' : '#FFC021'; x.fillText(m.label, lx, ly); }
     x.restore();
   }
 }
