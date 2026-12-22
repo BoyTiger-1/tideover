@@ -9,7 +9,7 @@ import { TideKey } from '../ui/TideChart';
 
 export function Practice() {
   const s = useStore(), h = active(s), r = useAsync(loadReplays, []), w = useAsync(loadWeights, []);
-  const start = (q: Replay) => { beginOutage(h ?? addHousehold(sampleHousehold()), { practice: { id: q.id, hour: 6 } }); go('out'); };
+  const start = (q: Replay) => { beginOutage(h ?? addHousehold(sampleHousehold()), { practice: { id: q.id, hour: 1 } }); go('out'); };
   if (r.error || w.error) return <Page title="Practice"><Failed what="the storms" error={(r.error ?? w.error)!} /></Page>;
   if (!r.data || !w.data) return <Page title="Practice"><Loading what="storms" /></Page>;
   return <Page wide title="Practice with a storm that already happened" lead="These all come from 2024 and 2025, after the model’s training data ends. Pick one, live through it hour by hour with your own kit, and check the forecast against what really happened.">

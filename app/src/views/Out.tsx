@@ -6,7 +6,7 @@ import { WARN, WARN_LABEL, eventThreshold, type County, type Warn } from '../eng
 import { savings } from '../engine/kit';
 import { refreshWarnings } from '../live';
 import { Failed, Loading, Num, Page, useCounty } from '../ui/bits';
-import { Street } from '../ui/Street';
+import { Hundred } from '../ui/Hundred';
 import { TideChart, TideKey } from '../ui/TideChart';
 import { clock, dur, localHour, nf, pct, placeName, when } from '../ui/format';
 import { go } from '../router';
@@ -54,12 +54,12 @@ function Live({ h, o, c, v, hours, title }: { h: Household; o: Outage; c: County
       <button className="btn small" onClick={() => setPlay(!play)}>{play ? 'Pause' : 'Let time run'}</button>
       <label className="check"><input type="checkbox" checked={reveal} onChange={e => setReveal(e.target.checked)} />Show what really happened</label></div>}
     <section className={'verdict ' + d.level} aria-live={play ? 'off' : 'polite'}>
-      <h1>{vd.head}</h1><p>{vd.body}</p>
+      <h1 className="xl">{vd.head}</h1><p>{vd.body}</p>
       <dl className="facts"><div><dt>Dark for</dt><dd>{dur(v.elapsed)}</dd></div><div><dt>Equipment left</dt><dd>{dur(d.runway)}</dd></div><div><dt>Half of homes back within</dt><dd>{v.median === null ? 'over 7 days' : dur(v.median)}</dd></div></dl>
     </section>
     <section className="scene">
-      <Street hour={localHour(v.now + at * 3600e3, v.tz)} dark={reveal && v.actual ? v.actual(at) : share(at)} home={homeState} label={`Of 100 homes dark now, ${Math.round(share(at) * 100)} expected to be dark ${scrub === null ? 'now' : 'in ' + dur(at)}`} />
-      <p className="scenecap">{scrub === null ? 'Every window is one of 100 homes that are dark with you. Move along the chart to see who has power back.' : <><b>{when(v.now + at * 3600e3, v.now, v.tz)}:</b> {100 - Math.round((reveal && v.actual ? v.actual(at) : share(at)) * 100)} of 100 have power back. {homeState === 'battery' ? 'You are still running.' : 'Your equipment has stopped.'}</>}</p>
+      <Hundred dark={reveal && v.actual ? v.actual(at) : share(at)} label={`Of 100 homes dark now, ${Math.round(share(at) * 100)} expected to be dark ${scrub === null ? 'now' : 'in ' + dur(at)}`} />
+      <p className="scenecap">{scrub === null ? 'These are 100 homes that are dark with you. Move along the chart to see how many have power back.' : <><b>{when(v.now + at * 3600e3, v.now, v.tz)}:</b> {100 - Math.round((reveal && v.actual ? v.actual(at) : share(at)) * 100)} of 100 have power back. {homeState === 'battery' ? 'You are still running.' : 'Your equipment has stopped.'}</>}</p>
       <TideChart name="Chance the power is still out, by hour" share={share} band={v.local ? undefined : { low: q => survivalAt(v.forecast.low, q), high: q => survivalAt(v.forecast.high, q) }} actual={reveal ? v.actual : undefined}
         now={v.now} tz={v.tz} maxH={max} runway={d.runway} leaveIn={d.level === 'go' || d.runway >= 168 ? undefined : d.leaveIn} scrub={scrub} onScrub={setScrub} />
       <div className="under"><TideKey band={!v.local} actual={reveal} lamp /><button className="link" onClick={() => setTable(!table)} aria-expanded={table}>{table ? 'Hide' : 'Show'} the numbers</button></div>

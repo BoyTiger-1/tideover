@@ -58,7 +58,9 @@ for c in range(C):
         elif L<=max(20,0.001*cust[c]) or drop[sidx[c],i]<0.34: v[i:j]=0; stats["zeroed"]+=G
         else: v[i:j]=0; unknown[c,i:j]=True; stats["unknown"]+=G
     # dips that bounce straight back are feed glitches, not restorations
-    for k in (1,2,3,4):
+    q=np.where((v[1:-1]>=1000)&(v[1:-1]>1.6*np.maximum(v[:-2],v[2:]))&(np.abs(v[:-2]-v[2:])<=.1*np.maximum(v[:-2],v[2:])))[0]+1  # one-hour double counts
+    v[q]=np.maximum(v[q-1],v[q+1]); repaired[c,q]=True; stats["spike"]=stats.get("spike",0)+len(q)
+    for k in range(1,13):
         A=v[:-k-1]; Bv=v[k+1:]; lo=np.minimum(A,Bv); 
         mid=v[1:len(v)-k]
         bad=(lo>=50)&(mid<0.4*lo)&(np.maximum(A,Bv)<=1.3*lo)
@@ -132,7 +134,7 @@ def feats(c,t):
     s=sidx[c]; sf=np.log10(S_out[s,t]/S_c[s]+1e-5)
     X=[np.log1p(np.maximum(t-onset[c,t],0)),np.sin(hr/12*np.pi),np.cos(hr/12*np.pi),np.sin(doy),np.cos(doy),(dow>=5)*1.,(lat[c]-38)/8,(lon[c]+92)/15,(np.log(cust[c])-10)/1.5,
        PRA[yr[t]-YEARS[0],c,0],PRA[yr[t]-YEARS[0],c,1],
-       (lo-6)/2, np.log10(np.clip(v/cust[c],1e-5,1))+2, np.log(np.clip(v/np.maximum(peak[c,t],1),1e-3,1)), (np.log(v/np.maximum(bg[c,t//BL],1))-3)/2]
+       (lo-6)/2, np.log10(np.clip(v/cust[c],1e-5,1))+2, np.log(np.clip(v/np.maximum(peak[c,t],1),1e-3,1)), (np.log(np.maximum(v,1)/np.maximum(bg[c,t//BL],1))-3)/2]
     for k in (1,2,3,6,12,24): X.append(np.clip(lo-Lg[c,t-k],-4,4)/2)
     X+= [sf+2, np.clip(sf-np.log10(S_out[s,t-6]/S_c[s]+1e-5),-2,2), S_el[s,t]*3]
     for b in range(11): X.append(((W[c,t]>>b)&1)*1.)
@@ -280,7 +282,7 @@ for c,d in g.groupby("c"):
 json.dump(EV,open("events.json","w"),separators=(",",":")); log("events",len(EV))
 pd.DataFrame(stat,columns=["fips","n_events","n_big","still8","still24","max_out"]).to_csv("county_stats.csv",index=False)
 # replays: hour-by-hour features and forecasts for held-out storms
-RP=[("beryl",48201,"2024-07-08T06","2024-07-18T12"),("derecho",48201,"2024-05-16T20","2024-05-23T12"),("helene",45045,"2024-09-27T02","2024-10-08T12"),("helene_nc",37021,"2024-09-27T06","2024-10-10T12"),
+RP=[("beryl",48201,"2024-07-08T06","2024-07-18T12"),("derecho",48201,"2024-05-16T20","2024-05-23T12"),("helene",45045,"2024-09-27T02","2024-10-08T12"),("helene_ga",13245,"2024-09-27T04","2024-10-08T12"),
  ("milton",12057,"2024-10-09T18","2024-10-18T12"),("bomb",53033,"2024-11-20T00","2024-11-27T12"),("michigan_ice",26137,"2025-03-29T18","2025-04-10T12"),("stlouis",29510,"2025-05-16T18","2025-05-24T12"),("milton_pin",12103,"2024-10-09T18","2024-10-18T12")]
 out=[]; pos={int(f):i for i,f in enumerate(fips)}
 for name,f,a,b in RP:

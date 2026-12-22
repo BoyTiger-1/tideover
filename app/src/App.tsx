@@ -11,6 +11,7 @@ import { Triage } from './views/Triage';
 import { Card } from './views/Card';
 import { Log } from './views/Log';
 import { Method } from './views/Method';
+import { Story } from './views/Story';
 import { Settings } from './views/Settings';
 import { beginOutage } from './live';
 
@@ -19,17 +20,17 @@ const MORE: [string, string][] = [['card', 'Emergency card'], ['log', 'Log'], ['
 
 export function App() {
   const s = useStore(), route = useRoute(), hh = active(s), r0 = route[0] === 'triage' ? 'counties' : route[0];
-  const out = !!s.outage;
-  useEffect(() => { document.documentElement.dataset.power = out ? 'out' : 'on'; document.querySelector('meta[name=theme-color]')?.setAttribute('content', out ? '#15100E' : '#D9E8EF'); }, [out]);
+  const out = !!s.outage, dark = out || route[0] === 'story' || (route[0] === '' && !hh);
+  useEffect(() => { document.documentElement.dataset.power = dark ? 'out' : 'on'; document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#0C0A09' : '#E4E9EB'); }, [dark]);
   useEffect(() => { scrollTo(0, 0); document.getElementById('main')?.focus({ preventScroll: true }); }, [route.join('/')]);
   const flip = () => {
     if (out) { go('out'); return; }
     if (hh?.fips) { beginOutage(hh); go('out'); } else go('kit/start');
   };
-  const V = ({ '': Home, kit: Kit, out: Out, past: Past, practice: Practice, counties: Counties, triage: Triage, card: Card, log: Log, method: Method, settings: Settings } as Record<string, React.ComponentType<{ route: string[] }>>)[route[0]];
+  const V = ({ '': Home, kit: Kit, out: Out, past: Past, practice: Practice, counties: Counties, triage: Triage, card: Card, log: Log, method: Method, settings: Settings, story: Story } as Record<string, React.ComponentType<{ route: string[] }>>)[route[0]];
   return <>
     <a className="skip" href="#main" onClick={e => { e.preventDefault(); document.getElementById('main')?.focus(); }}>Skip to content</a>
-    <header className="top">
+    <header className={dark && !out ? 'top over' : 'top'}>
       <a className="mark" href="#/"><svg viewBox="0 0 64 64" aria-hidden><path d="M6 34 32 9l26 25v24H6z" /><rect x="23" y="34" width="18" height="20" className="lamp" /></svg>Tideover</a>
       <nav className="nav" aria-label="Main">{NAV.map(([p, l]) => <a key={p} href={'#/' + p} aria-current={r0 === p ? 'page' : undefined}>{l}</a>)}</nav>
       {s.households.length > 1 && <select className="who" aria-label="Household" value={hh?.id} onChange={e => set(q => ({ ...q, activeId: e.target.value }))}>{s.households.map(h => <option key={h.id} value={h.id}>{h.name || 'Unnamed household'}</option>)}</select>}

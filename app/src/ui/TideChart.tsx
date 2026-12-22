@@ -25,7 +25,7 @@ interface Props {
 /** Outage as a tide going out, battery as a lamp burning along the floor of the same clock. */
 export function TideChart({ share, band, actual, now, tz, maxH, runway, leaveIn, scrub, onScrub, height = 300, name }: Props) {
   const [ref, w] = useWidth<HTMLDivElement>();
-  const L = 40, R = 14, T = 30, B = 58, H = height;
+  const L = 46, R = 14, T = 30, B = 58, H = height;
   const x = (h: number) => L + (h / maxH) * (w - L - R), y = (s: number) => T + (1 - s) * (H - T - B);
   const pts = useMemo(() => Array.from({ length: 121 }, (_, i) => (i / 120) * maxH), [maxH]);
   if (!w) return <div ref={ref} style={{ height: H }} />;

@@ -42,7 +42,7 @@ META = {
  "beryl": ("Hurricane Beryl, Houston", "Landfall before dawn on July 8, 2024, then a week of heat with no air conditioning.", "America/Chicago"),
  "derecho": ("The Houston derecho", "Straight-line winds tore through downtown on the evening of May 16, 2024.", "America/Chicago"),
  "helene": ("Hurricane Helene, Greenville, SC", "Trees came down across the Upstate overnight on September 27, 2024.", "America/New_York"),
- "helene_nc": ("Hurricane Helene, Asheville, NC", "Flooding on September 27, 2024 took out roads as well as lines, so crews could not get in.", "America/New_York"),
+ "helene_ga": ("Hurricane Helene, Augusta, GA", "The storm was still at hurricane strength this far inland, before dawn on September 27, 2024.", "America/New_York"),
  "milton": ("Hurricane Milton, Tampa", "Landfall on the night of October 9, 2024.", "America/New_York"),
  "milton_pin": ("Hurricane Milton, St. Petersburg", "Across the bay from Tampa, on the same night.", "America/New_York"),
  "bomb": ("The bomb cyclone, Seattle", "An east wind on the night of November 19, 2024 brought trees down across King County.", "America/Los_Angeles"),
@@ -50,6 +50,13 @@ META = {
  "stlouis": ("The St. Louis tornado", "A tornado crossed the north side of the city on May 16, 2025.", "America/Chicago")}
 rp = json.load(open(f"{K}/replays.json")); out = []
 for r in rp:
+    # practice ends when the county drops back to its everyday level; hours with nobody out had log(0) in one feature
+    pk = r["v"].index(max(r["v"])); n = next((i for i in range(pk, len(r["elev"])) if not r["elev"][i]), len(r["elev"]))
+    a = next(i for i, e in enumerate(r["elev"]) if e)
+    r["start"] = str(np.datetime64(r["start"]) + np.timedelta64(a, "h")); r["v"] = r["v"][a:]
+    for k in ("x", "y", "s", "w", "elev"): r[k] = r[k][a:n]
+    r["x"] = [[q if np.isfinite(q) else (0 - 3) / 2 for q in x] for x in r["x"]]
+    print(r["id"], "from", r["start"], len(r["x"]), "h")
     t, b, tz = META[r["id"]]; out.append(dict(id=r["id"], fips=r["fips"], title=t, blurb=b, tz=tz, **{k: r[k] for k in ("start", "v", "x", "y", "s", "w", "elev")}))
 dump(out, "replays.json")
 
