@@ -11,6 +11,7 @@ if (process.argv[1].endsWith('shot.mjs')) {
     await p.goto('http://localhost:5108/'); await p.evaluate(() => localStorage.clear()); await p.reload();
     if (!fresh) { await p.goto('http://localhost:5108/#/kit'); await p.getByText('Fill in a sample household').click(); if (path.startsWith('out')) { await p.goto('http://localhost:5108/#/practice'); await p.getByText('Practice this one').first().click(); } }
     await p.goto('http://localhost:5108/#/' + path); await p.waitForTimeout(1500);
+    if (path === 'triage') { await p.getByText('Load the Beryl example').click(); await p.waitForTimeout(800); }
     if (at) { await p.evaluate(f => { const s = document.querySelector('.story'); scrollTo(0, s ? f * (s.offsetHeight - innerHeight) : f * document.body.scrollHeight); }, +at); await p.waitForTimeout(2600); }
     const over = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (over > 0) console.log('OVERFLOW', r, over);
     await p.screenshot({ path: `${out}/${w}_${(fresh ? 'new_' : '') + (path || 'home').replace(/\//g, '-')}${at ? '_' + at : ''}.png`, fullPage: full });
