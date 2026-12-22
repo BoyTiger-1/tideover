@@ -2,6 +2,13 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { loadCounties, load, useAsync } from '../data';
 import type { County } from '../engine/features';
 import { placeName, compact } from './format';
+import { Stage, useNight, wholeUS } from './Night';
+
+/** Empty, loading, error and first-run states: the whole country at night, and one thing to do. */
+export function Blank({ title, body, children }: { title: ReactNode; body?: ReactNode; children?: ReactNode }) {
+  useNight(() => ({ ...wholeUS([.28, -.02]), amber: true }), []);
+  return <Stage className="blankpage"><div className="panel"><h1>{title}</h1>{body && <p className="lead">{body}</p>}{children && <div className="row">{children}</div>}</div></Stage>;
+}
 
 export const Page = ({ title, lead, children, wide }: { title: ReactNode; lead?: ReactNode; children: ReactNode; wide?: boolean }) =>
   <div className={wide ? 'page wide' : 'page'}><div className="head"><h1>{title}</h1>{lead && <p className="lead">{lead}</p>}</div>{children}</div>;

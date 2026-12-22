@@ -59,6 +59,21 @@ export function runway(devices: Device[], sources: Source[], startHour: number):
   return Math.min(CAP_H, G + n * step);
 }
 
+/** Share of the shared batteries left t hours in, and whether a device is running on its own battery, a cylinder, the wall supply or nothing. */
+export function burn(devices: Device[], sources: Source[], startHour: number) {
+  const on = devices.filter(d => d.on && d.watts > 0), G = generatorHours(on, sources), pool = usableWh(sources), R = runway(devices, sources, startHour), a = (startHour + G) % 24;
+  return {
+    R, generatorH: G,
+    left: (t: number) => t <= G ? 1 : pool <= 0 ? 0 : Math.max(0, 1 - on.reduce((s, d) => s + whNeeded(d, a, t - G), 0) / pool),
+    state: (d: Device, t: number): 'off' | 'idle' | 'own' | 'shared' | 'dead' => {
+      if (!d.on || d.watts <= 0) return 'off';
+      if (dutyHours(d, startHour, t + .5) - dutyHours(d, startHour, t) < .01) return 'idle';
+      if (t >= R) return 'dead';
+      return t >= G && dutyHours(d, a, t - G) < (d.critical ? d.internalH + d.tankH : d.internalH) ? 'own' : 'shared';
+    },
+  };
+}
+
 export interface Saving { id: string; name: string; gain: number }
 /** Hours gained by switching off each thing marked as able to wait. */
 export function savings(devices: Device[], sources: Source[], startHour: number): Saving[] {

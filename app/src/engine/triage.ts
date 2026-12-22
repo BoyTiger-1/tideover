@@ -1,8 +1,11 @@
 import { featurize, eventThreshold, type County, type Warn } from './features';
+import { darkAfter, type PastOutage } from './decide';
 import { forward, survivalAt, type Weights } from './model';
 
 /** The published customer totals are modelled and run low in a few counties, so the largest count on record also sets the ceiling. */
 export const mostOut = (c: County) => Math.max(c.customers, c.worst);
+/** People on powered equipment in this county still without power R hours after an outage peaked, if they lost it at the same rate as everyone else. */
+export const stopped = (c: County, e: PastOutage, R: number) => c.dme * Math.min(1, e.v[e.p] / c.customers) * (R > 0 ? darkAfter(e, R) : 1);
 export interface Row { county: County; out: number; hours: number | null }
 export interface Parsed { rows: Row[]; problems: string[] }
 

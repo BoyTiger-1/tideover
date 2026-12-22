@@ -5,7 +5,7 @@ import type { Reading, Warn } from './engine/features';
 export interface Contact { id: string; role: string; name: string; phone: string }
 export interface Household {
   id: string; name: string; fips: number | null; devices: Device[]; sources: Source[];
-  destination: string; travelMin: number; reserveH: number;
+  destination: string; /** county of the destination, for checking whether it keeps its lights */ destFips?: number | null; travelMin: number; reserveH: number;
   /** chance of still being dark at battery end that this household accepts */
   tolerance: number;
   contacts: Contact[]; notes: string; sample?: boolean;

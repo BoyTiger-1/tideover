@@ -1,6 +1,9 @@
 import { useState } from 'react';
-import { load, useAsync } from '../data';
-import { Failed, Loading, Page } from '../ui/bits';
+import { load, loadReplays, useAsync } from '../data';
+import { realisedCurve } from '../engine/decide';
+import { Blank, Failed, Loading } from '../ui/bits';
+import { over, phone, Stage, useNight } from '../ui/Night';
+import { useWidth } from '../ui/TideChart';
 import { nf, pct } from '../ui/format';
 
 interface Score { logloss: number; mae: number; brier_household: number; mae_by_h: number[] }
@@ -9,16 +12,14 @@ interface Metrics { horizons: number[]; n: Record<string, number>; models: Recor
 const SEVERE: [string, string][] = [['5 to 20%', '5 to 20% of the county out'], ['20 to 50%', '20 to 50% out'], ['over 50%', 'More than half out'], ['hurricane or tropical storm warning in past day, 5%+', 'Hurricane or tropical storm warning, 5% or more out']];
 const NAMES: [string, string][] = [['Average curve (climatology)', 'Same average curve for every outage'], ['Lookup table (age x size x warning)', 'Lookup table: age, size and warning'], ['LightGBM, one model per horizon', 'LightGBM, fifteen separate models'], ['Tideover network', 'Tideover, everything known'], ['Tideover network, count only (no history, region, warnings)', 'Tideover, one customer count'], ['Tideover network, nothing but place, clock and warnings', 'Tideover, no count, warnings only'], ['Tideover network, nothing but place and clock', 'Tideover, place and clock only']];
 
+const Rule = () => null;
 export function Method(_: { route: string[] }) {
   const m = useAsync(() => load<Metrics>('metrics.json'), []), [h, setH] = useState(8);
-  if (m.error) return <Page title="How it works"><Failed what="the results" error={m.error} /></Page>;
-  if (!m.data) return <Page title="How it works"><Loading what="results" /></Page>;
+  if (m.error) return <Blank title="How it works"><Failed what="the results" error={m.error} /></Blank>;
+  if (!m.data) return <Blank title="How it works"><Loading what="results" /></Blank>;
   const d = m.data, cal = d.calibration.find(c => c.h === h && c.weight === 'customer')!, k = d.horizons.indexOf(8), q90 = d.above_q90.customer;
   const dec = (n: string, r: number) => d.decision.find(q => q.model === n && q.runway === r && q.tau === .1)!;
-  return <Page title="How it works, and how well" lead={`Tested on ${nf.format(d.n.test_events)} county outages from 2024 and 2025. The model was fitted on 2018 to 2022 and tuned on 2023.`}>
-    <section className="sect"><h2>From a county count to one home</h2><div><p>Oak Ridge National Laboratory’s EAGLE-I records list how many customers were out in each U.S. county every 15 minutes. They don’t say which homes.</p>
-      <p>But a home that is dark now and still dark ten hours later was dark at every moment in between. So the homes that waited ten hours can’t outnumber the lowest count seen during those ten hours. That lowest count, divided by the count at the start, is what the model learns to predict.</p>
-      <p>It is an upper limit. New faults during a storm keep the count up after some of the first homes are back, so the forecast leans toward “still out”. For someone on a battery that is the safer way to be wrong.</p></div></section>
+  return <><RunMin events={d.n.test_events} /><div className="page body">
     <section className="sect"><h2>The model</h2><div><p>A neural network with 66,925 weights turns 50 inputs into the rate at which power returns over 15 stretches of time, from the first hour to a week. The inputs are how many are out, whether that is rising or falling, how hard the rest of the state is hit, weather warnings, place, season and hour.</p>
       <p>During training, blocks of inputs were hidden at random. So it still works when all you know is where you are and when the lights went out. It runs on your phone from a 268 KB file, with no connection.</p></div></section>
     <section className="sect"><h2>Held-out error</h2><div className="scroll"><table><thead><tr><th>Forecast</th><th className="n">Average miss, points</th><th className="n">Miss at 8 h, points</th><th className="n">Household Brier score</th></tr></thead><tbody>{NAMES.map(([key, l]) => { const s = d.models[key].customer_weighted; return <tr key={key} className={key === 'Tideover network' ? 'us' : ''}><td>{l}</td><td className="n">{(s.mae * 100).toFixed(1)}</td><td className="n">{(s.mae_by_h[k] * 100).toFixed(1)}</td><td className="n">{s.brier_household.toFixed(3)}</td></tr>; })}</tbody></table>
@@ -27,9 +28,10 @@ export function Method(_: { route: string[] }) {
       <p>If the forecasts are honest, the dots sit on the line: of all the homes told 30%, about 30% stay dark. They do at 4 and 8 hours. At 24 hours a few more stay dark than forecast. At 72 hours high forecasts are rare, and the dots scatter.</p></div></div></section>
     <section className="sect"><h2>The decision test</h2><div className="scroll"><p>Suppose every home has a battery of a given length and stays only if the forecast puts the risk at 1 in 10 or less.</p><table><thead><tr><th>Battery lasts</th><th className="n">Told they can stay</th><th className="n">Of those, still dark at the end</th><th className="n">Same, using the lookup table</th></tr></thead><tbody>{[4, 8, 12, 24].map(r => { const a = dec('Tideover network', r), b = dec('Lookup table (age x size x warning)', r); return <tr key={r}><td>{r} hours</td><td className="n">{pct(a.stay_share)}</td><td className="n">{(a.dark_if_stay * 100).toFixed(1)}%</td><td className="n">{b.stay_share > 0 ? `${pct(b.stay_share)} stay, ${(b.dark_if_stay * 100).toFixed(1)}% dark` : 'nobody told to stay'}</td></tr>; })}</tbody></table></div></section>
     <section className="sect"><h2>The worst storms</h2><div className="scroll"><p>The bigger the disaster, the more the forecast leans toward good news. These are averages at 24 hours ahead. So when more than half the county is out, or a hurricane or tropical storm warning is up, the app says “you can wait” only if the worst-tenth edge of the forecast agrees.</p><table><thead><tr><th>How bad it was</th><th className="n">Outages</th><th className="n">Forecast still dark</th><th className="n">Really still dark</th><th className="n">LightGBM’s forecast</th></tr></thead><tbody>{SEVERE.map(([key, l]) => { const v = d.severe[key], a = v['Tideover network']['24'], b = v['LightGBM, one model per horizon']['24']; return <tr key={key}><td>{l}</td><td className="n">{nf.format(v.events)}</td><td className="n">{pct(a.p)}</td><td className="n">{pct(a.y)}</td><td className="n">{pct(b.p)}</td></tr>; })}</tbody></table></div></section>
+    <Rule />
     <section className="sect"><h2>What it can’t do</h2><div><ul><li>It can’t see your street. A downed line at your own house can take far longer than the county does.</li><li>It is too hopeful in catastrophes. Early on in Hurricane Beryl it expected Houston’s lights back days sooner than they came.</li><li>The kindest-to-worst band is too narrow for the first few hours: at 4 hours ahead, {pct(q90[3])} of outcomes were worse than the “worst tenth” edge. By 12 hours it is {pct(q90[6])}.</li><li>Feeds drop out. Gaps were repaired by rule, and about 4 million county-hours that could not be told apart from a recovery were left out. In a few counties the records understate how many customers there are.</li><li>A storm on the day of use can differ from anything since 2018.</li><li>Nobody has tested this with patients or clinicians. Wattages are typical values, and batteries fade with age and cold.</li></ul></div></section>
     <section className="sect"><h2>Data</h2><div><ul><li>EAGLE-I county outage records 2018 to 2025, Oak Ridge National Laboratory, CC BY 4.0.</li><li>National Weather Service warnings, archived by the Iowa Environmental Mesonet. Live alerts from api.weather.gov.</li><li>HHS emPOWER Map historical dataset, December 2026: Medicare beneficiaries with electricity-dependent equipment. HHS masks very small counts.</li><li>U.S. Census gazetteer and ZIP-to-county files. County shapes from us-atlas.</li><li>Typical device wattages from the University of Colorado Denver’s backup power calculator.</li><li>Average time to restore a non-storm interruption from EIA, Electric Power Annual, table 11.1.</li></ul></div></section>
-  </Page>;
+  </div></>;
 }
 
 function Calib({ bins, h }: { bins: { p: number; y: number; n: number }[]; h: number }) {
@@ -38,4 +40,18 @@ function Calib({ bins, h }: { bins: { p: number; y: number; n: number }[]; h: nu
     {[0, .5, 1].map(v => <g key={v}><line className="grid" x1={L} x2={S - 26} y1={y(v)} y2={y(v)} /><text className="ax" x={L - 8} y={y(v) + 4} textAnchor="end">{v * 100}%</text><text className="ax" x={x(v)} y={S - B + 18} textAnchor="middle">{v * 100}%</text></g>)}
     <line className="leave" x1={x(0)} y1={y(0)} x2={x(1)} y2={y(1)} />{bins.map((b, i) => <circle key={i} cx={x(b.p)} cy={y(b.y)} r={6} className="dot"><title>{`Forecast ${pct(b.p)}, happened ${pct(b.y)}, ${nf.format(b.n)} moments`}</title></circle>)}
     <text className="ax" x={S / 2 + 15} y={S - 2} textAnchor="middle">forecast still out</text></svg><figcaption className="meta">Up: share that really was</figcaption></figure>;
+}
+
+/** The one idea everything rests on, on the real Beryl count. Drag to choose when your power went out. */
+function RunMin({ events }: { events: number }) {
+  const r = useAsync(loadReplays, []), [t0, setT0] = useState(4), [ref, w] = useWidth<HTMLDivElement>(), v = r.data?.find(q => q.id === 'beryl')?.v.slice(0, 168) ?? [];
+  const n = v.length, H = phone() ? 260 : 330, B = 30, rows = 26, max = Math.max(1, ...v), cw = n ? w / n : 0, rh = (H - B - 6) / rows, c = n ? realisedCurve(v, t0) : [], at = (h: number) => Math.round((c[h] ?? 0) * 100);
+  useNight(() => ({ ...over({ lon: -95.4, lat: 29.86 }, 300, .42), off: [.25, .55], amber: false }), []);
+  const drag = (e: React.PointerEvent<SVGSVGElement>) => { if (e.type === 'pointermove' && e.pointerType !== 'mouse' && !e.buttons) return; const b = e.currentTarget.getBoundingClientRect(); setT0(Math.min(n - 30, Math.max(0, Math.floor((e.clientX - b.left) / cw)))); };
+  return <Stage className="runmin"><div className="panel"><h1>One home, from a county count</h1>
+    <p className="lead">Nobody publishes which homes are dark, only how many. But a home that is dark now and still dark ten hours on was dark the whole time. So the homes that waited can’t outnumber the lowest count in between.</p></div>
+    <figure ref={ref}>{w > 0 && n > 0 && <svg width={w} height={H} role="slider" tabIndex={0} aria-label="Hour the power went out" aria-valuemin={0} aria-valuemax={n - 30} aria-valuenow={t0} aria-valuetext={`Out from hour ${t0}. After 24 hours, at most ${at(24)} of 100 still dark`} onPointerMove={drag} onPointerDown={drag} onKeyDown={e => { if (e.key === 'ArrowRight') setT0(q => Math.min(n - 30, q + 1)); else if (e.key === 'ArrowLeft') setT0(q => Math.max(0, q - 1)); else return; e.preventDefault(); }}>
+      {v.map((q, i) => { const k = Math.round(q / max * rows), m = i >= t0 ? Math.round(c[i - t0] * v[t0] / max * rows) : 0; return <g key={i}>{Array.from({ length: k }, (_, j) => <rect key={j} x={i * cw + .7} y={H - B - (j + 1) * rh + 1} width={Math.max(1, cw - 1.4)} height={rh - 2} rx={1} className={'win ' + (i < t0 ? 'dead' : j < m ? 'shared crit' : 'gone')} />)}</g>; })}
+      <line x1={t0 * cw} x2={t0 * cw} y1={0} y2={H - B} className="lampend" /><text x={t0 * cw + 8} y={16} className="mark">your power goes out here</text>{[24, 72, 120].filter(h => t0 + h < n).map(h => <text key={h} x={(t0 + h) * cw} y={H - 8} textAnchor="middle" className="ax">{h / 24 === 1 ? '1 day' : `${h / 24} days`}: {at(h)} of 100</text>)}</svg>}
+      <figcaption>Customers without power in Harris County after Hurricane Beryl, hour by hour. Amber is the most that can have been waiting since the line. The model learns to predict the amber, and was tested on {nf.format(events)} county outages it had never seen. It is an upper limit, so it leans towards “still out”.</figcaption></figure></Stage>;
 }
