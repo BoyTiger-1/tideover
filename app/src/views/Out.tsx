@@ -3,6 +3,7 @@ import { loadReplays, loadWeights, useAsync } from '../data';
 import { active, set, uid, updateHousehold, updateOutage, useStore, type Household, type Outage } from '../store';
 import { assess, axisHours, survivalAt, type View } from '../situation';
 import { WARN, WARN_LABEL, eventThreshold, type County, type Warn } from '../engine/features';
+import { mostOut } from '../engine/triage';
 import { savings } from '../engine/kit';
 import { refreshWarnings } from '../live';
 import { Failed, Loading, Num, Page, useCounty } from '../ui/bits';
@@ -36,7 +37,7 @@ function verdict(v: View, h: Household) {
 
 function Live({ h, o, c, v, hours, title }: { h: Household; o: Outage; c: County; v: View; hours: number; title?: string }) {
   const [scrub, setScrub] = useState<number | null>(null), [table, setTable] = useState(false), [reveal, setReveal] = useState(false), [play, setPlay] = useState(false);
-  const d = v.decision, max = axisHours(v), share = (q: number) => survivalAt(v.forecast.mean, q), at = scrub ?? 0, vd = verdict(v, h);
+  const d = v.decision, max = axisHours(v), share = (q: number) => survivalAt(v.forecast.mean, q), rest = d.runway < 168 && d.runway > 0 ? d.runway : v.median ?? 24, at = scrub ?? rest, vd = verdict(v, h);
   // the first forecast is kept so the log can be honest about how it did
   const saved = useRef(false);
   useEffect(() => { if (!saved.current && !o.first) { saved.current = true; updateOutage({ first: { at: v.now, median: v.median, curve: v.forecast.mean } }); } }, [o.first, v]);
@@ -47,6 +48,7 @@ function Live({ h, o, c, v, hours, title }: { h: Household; o: Outage; c: County
     set(s => ({ ...s, outage: null, log: [{ id: uid(), householdId: h.id, householdName: h.name, fips: c.fips, startedAt: v.startedAt, endedAt: v.now, forecast: o.first ?? null, peak: Math.max(0, ...o.readings.map(r => r.out), v.out ?? 0) || null, ended: how, practice: title, note: '' }, ...s.log] }));
     go(o.practice ? 'practice' : 'log');
   };
+  const shown = reveal && v.actual ? v.actual(at) : share(at);
   const homeState = d.runway > at ? 'battery' : 'dark';
   return <div className="page wide out">
     {o.practice && <div className="practicebar"><p><b>Practice:</b> {title}, {placeName(c)}. Real data the model never trained on.</p>
@@ -58,8 +60,8 @@ function Live({ h, o, c, v, hours, title }: { h: Household; o: Outage; c: County
       <dl className="facts"><div><dt>Dark for</dt><dd>{dur(v.elapsed)}</dd></div><div><dt>Equipment left</dt><dd>{dur(d.runway)}</dd></div><div><dt>Half of homes back within</dt><dd>{v.median === null ? 'over 7 days' : dur(v.median)}</dd></div></dl>
     </section>
     <section className="scene">
-      <Hundred dark={reveal && v.actual ? v.actual(at) : share(at)} label={`Of 100 homes dark now, ${Math.round(share(at) * 100)} expected to be dark ${scrub === null ? 'now' : 'in ' + dur(at)}`} />
-      <p className="scenecap">{scrub === null ? 'These are 100 homes that are dark with you. Move along the chart to see how many have power back.' : <><b>{when(v.now + at * 3600e3, v.now, v.tz)}:</b> {100 - Math.round((reveal && v.actual ? v.actual(at) : share(at)) * 100)} of 100 have power back. {homeState === 'battery' ? 'You are still running.' : 'Your equipment has stopped.'}</>}</p>
+      <Hundred dark={shown} label={`Of 100 homes dark now, ${Math.round(shown * 100)} still dark in ${dur(at)}`} />
+      <p className="scenecap">{scrub === null && d.runway < 168 && d.runway > 0 ? <><b>When your equipment stops, {when(v.now + rest * 3600e3, v.now, v.tz)}:</b> of 100 homes dark with you now, {Math.round(shown * 100)} are {reveal ? 'really' : 'likely'} still dark. Move along the chart to try another hour.</> : <><b>{when(v.now + at * 3600e3, v.now, v.tz)}:</b> {100 - Math.round(shown * 100)} of 100 homes dark with you now have power back. {homeState === 'battery' ? 'You are still running.' : 'Your equipment has stopped.'}</>}</p>
       <TideChart name="Chance the power is still out, by hour" share={share} band={v.local ? undefined : { low: q => survivalAt(v.forecast.low, q), high: q => survivalAt(v.forecast.high, q) }} actual={reveal ? v.actual : undefined}
         now={v.now} tz={v.tz} maxH={max} runway={d.runway} leaveIn={d.level === 'go' || d.runway >= 168 ? undefined : d.leaveIn} scrub={scrub} onScrub={setScrub} />
       <div className="under"><TideKey band={!v.local} actual={reveal} lamp /><button className="link" onClick={() => setTable(!table)} aria-expanded={table}>{table ? 'Hide' : 'Show'} the numbers</button></div>
@@ -93,7 +95,7 @@ function Gauge({ o }: { o: Outage }) {
 function Inputs({ o, c }: { o: Outage; c: County; h: Household }) {
   const [n, setN] = useState(''), [busy, setBusy] = useState(false), [msg, setMsg] = useState('');
   const local = new Date(o.startedAt - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-  const add = () => { const k = parseInt(n.replace(/[^\d]/g, ''), 10); if (!Number.isFinite(k) || k < 0) return; if (k > c.customers) { setMsg(`${placeName(c)} only has about ${nf.format(c.customers)} customers.`); return; } setMsg(''); updateOutage({ readings: [...o.readings, { t: Date.now(), out: k }], scope: 'wide' }); setN(''); };
+  const add = () => { const k = parseInt(n.replace(/[^\d]/g, ''), 10); if (!Number.isFinite(k) || k < 0) return; if (k > mostOut(c) * 1.05) { setMsg(`${placeName(c)} only has about ${nf.format(mostOut(c))} customers.`); return; } setMsg(''); updateOutage({ readings: [...o.readings, { t: Date.now(), out: k }], scope: 'wide' }); setN(''); };
   const check = () => { setBusy(true); setMsg(''); refreshWarnings(c).catch(() => setMsg('Could not reach the Weather Service. Tick any warnings you have heard about.')).finally(() => setBusy(false)); };
   const tog = (w: Warn) => { const cur = o.warnings ?? []; updateOutage({ warnings: cur.includes(w) ? cur.filter(q => q !== w) : [...cur, w] }); };
   return <section className="block"><h2>What you know</h2>

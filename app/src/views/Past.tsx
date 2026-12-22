@@ -38,7 +38,7 @@ export function Past() {
     <div className="under"><ul className="key"><li><i className="k-tide" />Share of homes still dark, first 5 days after the peak</li><li><i className="k-lamp" />Your equipment running</li></ul>
       <label className="sort">Sort by <select value={sort} onChange={e => setSort(e.target.value as 'worst')}><option value="worst">hardest on this kit</option><option value="new">most recent</option></select></label></div>
     <ol className="past">{now.map(r => { const w = bitsToWarn(r.e.w); return <li key={r.e.s} className={r.dark <= PASS ? 'ok' : 'no'}>
-      <div><h3>{longDate(r.t)}</h3><p className="quiet">{w.length ? w.slice(0, 2).map(q => WARN_LABEL[q]).join(', ') : 'No storm warning in force'}. {compact.format(r.e.v[r.e.p])} customers out, {pct(r.e.v[r.e.p] / county.customers)} of the county.</p></div>
+      <div><h3>{longDate(r.t)}</h3><p className="quiet">{w.length ? w.slice(0, 2).map(q => WARN_LABEL[q]).join(', ') : 'No storm warning in force'}. {compact.format(r.e.v[r.e.p])} customers out, {pct(Math.min(1, r.e.v[r.e.p] / county.customers))} of the county.</p></div>
       <MiniTide v={r.curve} R={r.R} maxH={120} label={`${Math.round(r.dark * 100)} percent of homes still dark after ${dur(r.R)}`} />
       <p className="res"><b>{pct(r.dark)}</b> still dark when it ran out, {dur(Math.round(r.R))} in</p></li>; })}</ol>
   </Page>;

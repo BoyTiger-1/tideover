@@ -1,6 +1,8 @@
 import { featurize, eventThreshold, type County, type Warn } from './features';
 import { forward, survivalAt, type Weights } from './model';
 
+/** The published customer totals are modelled and run low in a few counties, so the largest count on record also sets the ceiling. */
+export const mostOut = (c: County) => Math.max(c.customers, c.worst);
 export interface Row { county: County; out: number; hours: number | null }
 export interface Parsed { rows: Row[]; problems: string[] }
 
@@ -32,7 +34,7 @@ export function parseCounts(text: string, counties: County[]): Parsed {
     if (i === 0 && !county && !(out! >= 0)) return; // header
     if (!county) { problems.push(`Line ${i + 1}: no county called “${c.slice(0, 2).join(', ')}”.`); return; }
     if (out === null || Number.isNaN(out) || Number.isNaN(hours as number) || rest.filter(Boolean).length > 2) { problems.push(`Line ${i + 1}: could not read the numbers for ${county.name}. Put quotes round figures that contain commas.`); return; }
-    if (out > county.customers * 1.05) { problems.push(`Line ${i + 1}: ${out} is more than the ${county.customers} customers in ${county.name}.`); return; }
+    if (out > mostOut(county) * 1.05) { problems.push(`Line ${i + 1}: ${out} is more than the ${mostOut(county)} customers in ${county.name}.`); return; }
     rows.set(county.fips, { county, out, hours });
   });
   return { rows: [...rows.values()], problems };

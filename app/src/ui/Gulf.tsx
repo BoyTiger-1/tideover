@@ -55,7 +55,7 @@ export function Gulf({ data, scene, off, onFrame }: { data: GulfData; scene: Rea
       if (gl) {
         gl.viewport(0, 0, cv.width, cv.height); gl.clear(gl.COLOR_BUFFER_BIT);
         gl.uniform1fv(U.o, frac); gl.uniform3fv(U.eye, eye); gl.uniformMatrix3fv(U.rot, false, [0, 1, 2].flatMap(j => rot.map(r => r[j])));
-        gl.uniform2fv(U.f, f); gl.uniform2fv(U.off, o); gl.uniform1f(U.px, 210 * (cv.width / W) * Math.min(1.25, Math.max(.75, H / 800))); gl.uniform1f(U.halo, 0); gl.drawArrays(gl.POINTS, 0, n); gl.uniform1f(U.halo, .075); gl.drawArrays(gl.POINTS, 0, Math.floor(n * .5));
+        gl.uniform2fv(U.f, f); gl.uniform2fv(U.off, o); gl.uniform1f(U.px, 210 * (cv.width / W) * Math.min(1.25, Math.max(.75, H / 800)) * Math.min(1, Math.max(.45, W / 1100))); gl.uniform1f(U.halo, 0); gl.drawArrays(gl.POINTS, 0, n); gl.uniform1f(U.halo, W < 620 ? .035 : .075); gl.drawArrays(gl.POINTS, 0, Math.floor(n * .5));
       } else if (ctx) {
         const d = cv.width / W; ctx.setTransform(d, 0, 0, d, 0, 0); ctx.fillStyle = '#0C0A09'; ctx.fillRect(0, 0, W, H);
         for (let i = 0; i < n; i += 2) { const [x, y, z] = project(c, data.x[i], data.y[i], W, H, o); if (z < .4) continue; ctx.fillStyle = rank(i) > frac[data.c[i]] ? '#E8D9C8' : '#2A2320'; const q = Math.min(5, Math.max(1.2, 150 / z)); ctx.fillRect(x, y, q, q); }

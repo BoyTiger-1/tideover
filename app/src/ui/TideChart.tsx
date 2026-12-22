@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { dateKey, day, clock, pct, dur } from './format';
+import { dateKey, day, clock, pct, dur, localHour } from './format';
 
 export function useWidth<T extends HTMLElement>(): [React.RefObject<T | null>, number] {
   const ref = useRef<T>(null); const [w, set] = useState(0);
@@ -34,8 +34,8 @@ export function TideChart({ share, band, actual, now, tz, maxH, runway, leaveIn,
   const bandPath = band && line(band.high) + [...pts].reverse().map(h => `L${x(h).toFixed(1)} ${y(band.low(h)).toFixed(1)}`).join('') + 'Z';
   const stepH = [1, 2, 3, 6, 12, 24, 48].find(s => (maxH / s) * 62 < w - L) ?? 48;
   const ticks: number[] = [];
-  { const first = new Date(now); first.setMinutes(0, 0, 0);
-    for (let k = 0; k <= maxH + 1; k++) { const t = first.getTime() + k * 3600e3, h = (t - now) / 3600e3; if (h < 0 || h > maxH) continue;
+  { const first = now - (localHour(now, tz) % 1) * 3600e3; // whole hours in the outage's own time zone
+    for (let k = 0; k <= maxH + 1; k++) { const t = Math.round((first + k * 3600e3) / 6e4) * 6e4, h = (t - now) / 3600e3; if (h < 0 || h > maxH) continue;
       const hod = +new Date(t).toLocaleString('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: tz }); if (stepH <= 24 ? hod % stepH === 0 : hod === 0 && Math.round(h / 24) % 2 === 0) ticks.push(h); } }
   const h = scrub === null ? null : Math.min(maxH, Math.max(0, scrub));
   const move = (cx: number) => { const r = ref.current!.getBoundingClientRect(); onScrub(Math.min(maxH, Math.max(0, ((cx - r.left - L) / (w - L - R)) * maxH))); };
