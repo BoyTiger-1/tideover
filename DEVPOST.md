@@ -1,6 +1,6 @@
 # Devpost submission text
 
-Copy each block into the matching field. Items in [brackets] need a link once it exists.
+Copy each block into the matching field. The video link is still to be added.
 
 ## Project name
 
@@ -72,8 +72,8 @@ pytorch, python, typescript, react, vite, webgl, service-worker, d3-geo, playwri
 
 ## Links
 
-- Code: [public GitHub repository]
-- Try it: [deployment link, optional]
+- Code: https://github.com/BoyTiger-1/tideover
+- Try it: https://boytiger-1.github.io/tideover/
 - Video: [YouTube link, 3 minutes or less]
 
 ## Images, in this order
