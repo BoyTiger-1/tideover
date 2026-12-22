@@ -181,7 +181,7 @@ def loss_fn(S,y,m,w):
 def tt(a): return torch.tensor(a,dtype=torch.float32,device=dev)
 def predict(net,x,bs=65536):
     net.eval(); 
-    with torch.no_grad(): return torch.cat([net(x[i:i+bs]) for i in range(0,len(x),bs)])
+    with torch.no_grad(): return torch.cat([net(x[i:i+bs]).cpu() for i in range(0,len(x),bs)])
 
 OUT={}
 # ---------- Part D and C first: they need no training
@@ -201,7 +201,7 @@ json.dump(dict(near={int(fips[c]):[int(fips[j]) for j in q] for c,q in NEAR.item
 rp=json.load(open(glob.glob("/kaggle/input/**/replays.json",recursive=True)[0])); rn=[]
 for r in rp:
     c=pos[r["fips"]]; a=int((pd.Timestamp(r["start"])-t0)//pd.Timedelta("1h")); n=min(len(r["v"]),240); d=dist(c); q=np.where(d<=200)[0]
-    F=np.minimum(np.ceil(FR(q,a,a+n)*100),100).astype(int); F[unknown[q,a:a+n]]=-1; rn.append(dict(id=r["id"],start=r["start"],fips=[int(fips[j]) for j in q],out=F.tolist()))
+    AR=np.minimum(np.ceil(FR(q,a,a+n)*100),100).astype(int); AR[unknown[q,a:a+n]]=-1; rn.append(dict(id=r["id"],start=r["start"],fips=[int(fips[j]) for j in q],out=AR.tolist()))
 json.dump(rn,open("surroundings.json","w"),separators=(",",":")); log("surroundings")
 # warnings: first hour of a warning after a day without one of that kind
 STAY=[0,4,8,12,24,48,72]; rows=[]
@@ -247,7 +247,7 @@ def fit(X_,Y_,M_,W_,seed=1,epochs=10,bs=4096,lr=2e-3):
     torch.manual_seed(seed); net=Net(X.shape[1]).to(dev); ema=Net(X.shape[1]).to(dev); ema.load_state_dict(net.state_dict())
     opt=torch.optim.AdamW(net.parameters(),lr=lr,weight_decay=1e-2); n=len(X_); steps=epochs*(n//bs); sch=torch.optim.lr_scheduler.OneCycleLR(opt,lr,total_steps=steps+1,pct_start=.1)
     for ep in range(epochs):
-        net.train(); p=torch.randperm(n)
+        net.train(); p=torch.randperm(n,device=X_.device)
         for i in range(n//bs):
             j=p[i*bs:(i+1)*bs]; l=loss_fn(net(drop_groups(X_[j])),Y_[j],M_[j],W_[j]); opt.zero_grad(); l.backward(); nn.utils.clip_grad_norm_(net.parameters(),1.); opt.step(); sch.step()
             with torch.no_grad():
@@ -293,7 +293,7 @@ for y0 in FOLD:
 D={k:np.concatenate([d[k] for d in keepS]) for k in keepS[0]}; D["fips"]=fips[D["c"]]; D["st"]=st[D["c"]]
 np.savez_compressed("severe.npz",**D)
 # and the shipped network on 2024-25 severe moments, for comparison only: the rule came from looking at these
-sh=np.load(glob.glob("/kaggle/input/**/weights.npz",recursive=True)[0]); net=Net(X.shape[1]); net.load_state_dict({k:torch.tensor(sh[k]) for k in sh.files})
+sh=np.load(glob.glob("/kaggle/input/**/weights.npz",recursive=True)[0]); net=Net(X.shape[1]).to(dev); net.load_state_dict({k:torch.tensor(sh[k]) for k in sh.files})
 q=te&((X[:,24]>0)|(frac>.5)); 
 np.savez_compressed("severe_test.npz",c=ci1[q],t=ti1[q],yr=Yr[q],f=frac[q],trop=X[q][:,24]>0,v=vv[q],y=Y[q],m=MK[q],s=predict(net,tt(X[q])).numpy(),sn=predict(net,tt(mask_np(X[q],["count","hist","region"]))).numpy(),fips=fips[ci1[q]],st=st[ci1[q]])
 log("done")

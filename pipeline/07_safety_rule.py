@@ -53,6 +53,17 @@ def evaluate(D, name, loso=True):
         f = lambda s: f"{s['wait']:.3f} {s['dark']:.3f} [{s['dark_ci'][0]:.2f},{s['dark_ci'][1]:.2f}] {s['storms_bad']:3d}/{s['storms_told']:3d}"
         print(f"{r['slice']:9s}{r['h']:3d} {r['storms']:4d} | {r['dark_all']:.2f}/{r['forecast']:.2f} | {f(r['plain'])} | {f(r['rule'])} | {r['strict']['tau']:.3f} {r['strict']['dark']:.3f} | " + (f"{r['shift']['wait']:.3f} {r['shift']['dark']:.3f}" if loso else "-") + f" | {r['plain']['sent']:.2f} {r['rule']['sent']:.2f} | better in {r['better_in']:.2f}")
     return out
+N = json.load(open(f"{K}/neighbours.json")); near = {int(k): v for k, v in N["near"].items()}; by = {}
+if "key" in N:
+    for (f, s), h in zip(N["key"], N["hit"]): by.setdefault(int(f), []).append(dict(s=s, h=h))
+os.makedirs(f"{OUT}/near", exist_ok=True); fips = [r[0] for r in json.load(open(f"{OUT}/counties.json"))["rows"]]; st = {}
+for f in fips: st.setdefault(f // 1000, {})
+for f, h in by.items():
+    if f in near and f // 1000 in st: st[f // 1000][f] = dict(near=near[f], hit=h)
+for s, o in st.items(): dump(o, f"near/{s:02d}.json")
+print("near", sum(map(len, st.values())), "counties", sum(os.path.getsize(f"{OUT}/near/{q}") for q in os.listdir(f"{OUT}/near")) // 1024, "KB")
+for n in ("surroundings.json", "before.json"): dump(json.load(open(f"{K}/{n}")), n); print(n, os.path.getsize(f"{OUT}/{n}") // 1024, "KB")
+
 L = lambda p: {k: v for k, v in np.load(p).items()}
 res = dict(tau=TAU, loyo=evaluate(L(f"{K}/severe.npz"), "2018-23, each year held out"), later=evaluate(L(f"{K}/severe_test.npz"), "2024-25, the years that suggested the rule", False))
 
@@ -65,14 +76,3 @@ for cn in ["full", "no_count", "no_warn", "nothing", "stale3", "fresh_vs_stale3"
         res["conditions"].append(r); print(f"{cn:18s}{h:3d} h  plain {r['mean'][0]:.3f} {r['mean'][1]:.3f}   high curve {r['high'][0]:.3f} {r['high'][1]:.3f}")
 rd = lambda o: round(o, 4) if isinstance(o, float) else {k: rd(v) for k, v in o.items()} if isinstance(o, dict) else [rd(v) for v in o] if isinstance(o, list) else o
 dump(rd(res), "rule.json")
-
-N = json.load(open(f"{K}/neighbours.json")); near = {int(k): v for k, v in N["near"].items()}; by = {}
-if "key" in N:
-    for (f, s), h in zip(N["key"], N["hit"]): by.setdefault(int(f), []).append(dict(s=s, h=h))
-os.makedirs(f"{OUT}/near", exist_ok=True); fips = [r[0] for r in json.load(open(f"{OUT}/counties.json"))["rows"]]; st = {}
-for f in fips: st.setdefault(f // 1000, {})
-for f, h in by.items():
-    if f in near and f // 1000 in st: st[f // 1000][f] = dict(near=near[f], hit=h)
-for s, o in st.items(): dump(o, f"near/{s:02d}.json")
-print("near", sum(map(len, st.values())), "counties", sum(os.path.getsize(f"{OUT}/near/{q}") for q in os.listdir(f"{OUT}/near")) // 1024, "KB")
-for n in ("surroundings.json", "before.json"): dump(json.load(open(f"{K}/{n}")), n); print(n, os.path.getsize(f"{OUT}/{n}") // 1024, "KB")

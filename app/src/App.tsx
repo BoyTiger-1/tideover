@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useRoute, go } from './router';
 import { active, useStore, set } from './store';
 import { Home } from './views/Home';
@@ -27,6 +27,9 @@ export function App() {
   const out = !!s.outage, story = route[0] === 'story' || (route[0] === '' && !hh), [solid, setSolid] = useState(false);
   useEffect(() => { const f = () => setSolid(scrollY > 40); f(); addEventListener('scroll', f, { passive: true }); return () => removeEventListener('scroll', f); }, []);
   useEffect(() => { scrollTo(0, 0); document.getElementById('main')?.focus({ preventScroll: true }); }, [route.join('/')]);
+  const nav = useRef<HTMLElement>(null);
+  // On a phone the menu scrolls sideways: bring the current page into view.
+  useEffect(() => { const n = nav.current, c = n?.querySelector<HTMLElement>('[aria-current]'); if (n && c && n.scrollWidth > n.clientWidth) n.scrollLeft = c.offsetLeft - n.clientWidth / 2 + c.offsetWidth / 2; }, [r0]);
   const flip = () => {
     if (out) { go('out'); return; }
     if (hh?.fips) { beginOutage(hh); go('out'); } else go('kit/start');
@@ -36,7 +39,7 @@ export function App() {
     <a className="skip" href="#main" onClick={e => { e.preventDefault(); document.getElementById('main')?.focus(); }}>Skip to content</a>
     <header className={'top' + (solid && !story ? ' solid' : '')}>
       <a className="mark" href="#/"><svg viewBox="0 0 64 64" aria-hidden><path d="M6 34 32 9l26 25v24H6z" /><rect x="23" y="34" width="18" height="20" className="lamp" /></svg>Tideover</a>
-      <nav className="nav" aria-label="Main">{NAV.map(([p, l]) => <a key={p} href={'#/' + p} aria-current={r0 === p ? 'page' : undefined}>{l}</a>)}</nav>
+      <nav className="nav" aria-label="Main" ref={nav}>{NAV.map(([p, l]) => <a key={p} href={'#/' + p} aria-current={r0 === p ? 'page' : undefined}>{l}</a>)}</nav>
       {s.households.length > 1 && <select className="who" aria-label="Household" value={hh?.id} onChange={e => set(q => ({ ...q, activeId: e.target.value }))}>{s.households.map(h => <option key={h.id} value={h.id}>{h.name || 'Unnamed household'}</option>)}</select>}
       <button className="breaker" aria-pressed={out} onClick={flip}><span className="sw" aria-hidden><i /></span><span>{out ? 'Power is out' : 'Power is on'}</span></button>
     </header>

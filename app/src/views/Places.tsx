@@ -6,7 +6,7 @@ import { active, updateHousehold, useStore } from '../store';
 import { Blank, CountyPicker, Failed, Loading } from '../ui/bits';
 import { over, phone, Stage, useNight } from '../ui/Night';
 import { world } from '../ui/sky';
-import { placeName } from '../ui/format';
+import { dur, placeName } from '../ui/format';
 
 const mi = (km: number) => Math.round(km * .621);
 /** The map is lit by reliability: the share of this county's worst outages in which each neighbour kept its lights. */
@@ -29,7 +29,7 @@ function Map_({ home, all }: { home: County; all: County[] }) {
   useNight(() => {
     const [x, y] = world(home.lon, home.lat), dark = new Map<number, number>([[home.fips, 1]]); for (const p of table) if (p.storms) dark.set(p.fips, 1 - p.kept / p.storms);
     const known = new Set([home.fips, ...table.filter(p => p.storms >= 4).map(p => p.fips)]), o = over(home, 430, 1.05, 0);
-    return { ...o, off: phone() ? [0, .42] : [.36, .02], dark, dim: f => table.length > 0 && !known.has(f), outline: c ? [c.fips] : [], hover: hov, marks: [{ x, y, kind: 'home', label: 'You' }, ...(c && !self ? [{ x: world(c.lon, c.lat)[0], y: world(c.lon, c.lat)[1], kind: 'place' as const, label: c.name }] : [])] };
+    return { ...o, off: phone() ? [0, .42] : [.1, .02], dark, dim: f => table.length > 0 && !known.has(f), outline: c ? [c.fips] : [], hover: hov, marks: [{ x, y, kind: 'home', label: 'You' }, ...(c && !self ? [{ x: world(c.lon, c.lat)[0], y: world(c.lon, c.lat)[1], kind: 'place' as const, label: c.name }] : [])] };
   }, [home, table, first, hov]);
   const save = () => { if (h && c) updateHousehold(h.id, { destFips: c.fips, travelMin: Math.max(driveMin(km(c.fips)), 15), destination: h.destFips === c.fips ? h.destination : h.destination && h.destFips === undefined ? h.destination : `Somewhere in ${placeName(c)}` }); };
   const say = (p: Place) => `kept its lights in ${p.kept} of ${p.storms}`;
@@ -41,9 +41,9 @@ function Map_({ home, all }: { home: County; all: County[] }) {
         <div className="combo-in"><CountyPicker value={null} onPick={q => setSel(q.fips)} label="Where does your friend or relative live?" /></div></>}</div>
     {c && <aside className="panel right" aria-live="polite"><h2>{placeName(c)}</h2>
       {self ? <p>This is your own county. If you both lose power together, it can’t help you.</p> : cur ? <><p className={cur.storms && cur.kept / cur.storms < .5 ? 'bad' : ''}>{cur.storms < 4 ? 'Too few records to judge.' : `It ${say(cur)} of your county’s worst outages.${cur.worst >= 20 ? ` In the worst of them, ${cur.worst} of 100 customers there were out too.` : ''}`}</p><Dots hits={cur.hits} big />
-        <p className="quiet">About {mi(km(c.fips))} miles in a straight line. Allow {driveMin(km(c.fips))} minutes in storm traffic, and check the route yourself.</p></> : <p>{Math.round(km(c.fips)) > 260 ? `It is ${mi(km(c.fips))} miles away, too far for the two to usually share a storm.` : 'No records to compare.'}</p>}
+        <p className="quiet">About {mi(km(c.fips))} miles in a straight line. Allow {dur(driveMin(km(c.fips)) / 60)} in storm traffic, and check the route yourself.</p></> : <p>{Math.round(km(c.fips)) > 260 ? `It is ${mi(km(c.fips))} miles away, too far for the two to usually share a storm.` : 'No records to compare.'}</p>}
       {h && !self && <button className="btn" onClick={save} disabled={h.destFips === c.fips}>{h.destFips === c.fips ? 'This is your plan' : 'Make this the plan'}</button>}
-      <h3>Emergency departments there</h3>{hs.length ? <ul className="calls">{hs.map(({ q }) => <li key={q[0] + q[1]}><a href={'tel:' + q[3].replace(/\D/g, '')}>{q[0]}</a><small>{q[1]}, {q[2]}, {q[3]}</small></li>)}</ul> : <p className="quiet">{hosp.loading ? 'Looking…' : 'None on Medicare’s list within 28 miles of the county’s centre.'}</p>}</aside>}
+      <h3>Emergency departments nearby</h3>{hs.length ? <ul className="calls">{hs.map(({ q }) => <li key={q[0] + q[1]}><a href={'tel:' + q[3].replace(/\D/g, '')}>{q[0]}</a><small>{q[1]}, {q[2]}, {q[3]}</small></li>)}</ul> : <p className="quiet">{hosp.loading ? 'Looking…' : 'None on Medicare’s list within 28 miles of the county’s centre.'}</p>}</aside>}
     {hv && hov !== first && <p className="hovtip">{placeName(by.get(hov!)!)} {hv.storms < 4 ? 'has too few records' : say(hv)}</p>}
   </Stage>
   <div className="page body two"><section><h2>Shelters open right now</h2>{sh.loading ? <Loading what="FEMA’s list" /> : sh.error ? <p>FEMA’s shelter list can’t be reached. Call 211, or text SHELTER and your ZIP code to 43362.</p> : open.length ? <ul className="calls">{open.slice(0, 6).map(({ q, d }) => <li key={q.name + q.city}><span>{q.name}</span><small>{q.address}, {q.city}, {mi(d)} miles away</small></li>)}</ul> : <p>None within 150 miles on FEMA’s list. Call 211 to ask about shelters that take people on medical equipment.</p>}</section>
