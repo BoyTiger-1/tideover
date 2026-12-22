@@ -41,6 +41,7 @@ a{color:inherit;text-decoration-thickness:1px;text-underline-offset:.2em}a:hover
 /* landing */
 .story{height:620vh;position:relative;background:#0C0A09}.pin{position:sticky;top:0;height:100svh;overflow:hidden}
 .gulf{position:absolute;inset:0;width:100%;height:100%;display:block}
+.shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(#0C0A09e6,transparent 15%),radial-gradient(ellipse 62% 74% at 0 30%,#0C0A09d9,transparent)}
 .act{position:absolute;left:var(--pad);right:var(--pad);top:clamp(96px,15vh,150px);opacity:0;transform:translateY(22px);transition:opacity .45s var(--out),transform .8s var(--out);pointer-events:none}.act.on{opacity:1;transform:none;pointer-events:auto}
 .act h1{font-size:clamp(3.25rem,1rem + 7.2vw,8.75rem);line-height:.94;letter-spacing:-.058em;max-width:9.4em}.act h2{font-size:clamp(2.75rem,1.2rem + 3.6vw,4.75rem);line-height:.98;letter-spacing:-.045em;max-width:9.5em;text-wrap:balance}
 .act p{max-width:26em;font-size:1.125rem;margin-top:22px;text-shadow:0 0 14px #0C0A09,0 0 5px #0C0A09}.act h2{text-shadow:0 0 34px #0C0A09}.a0 .side{margin-top:clamp(20px,4vh,44px)}.a0 .side p{margin:0}.a5 h2{max-width:13em}

@@ -171,13 +171,12 @@ def mask_np(x,off):
     for j,nm in enumerate(["count","hist","region","warn"]):
         if nm in off: x[:,GROUP[nm]]=0; x[:,46+j]=0
     return x
-wt=np.sqrt(vv); wt/=wt[tr].mean()
 def loss_fn(S,y,m,w):
     p=S[:,0].clamp(1e-5,1-1e-5); bce=-(y*p.log()+(1-y)*(1-p).log())
     pin=lambda q,s:torch.maximum(q*(y-s),(q-1)*(y-s))
     return (((bce+1.*(pin(.1,S[:,1])+pin(.9,S[:,2])))*m).sum(1)*w).sum()/(m.sum(1)*w).sum()
 def tt(a): return torch.tensor(a,dtype=torch.float32,device=dev)
-Xtr,Ytr,Mtr,Wtr=tt(X[tr]),tt(Y[tr]),tt(MK[tr]),tt(wt[tr]); Xva,Yva,Mva,Wva=tt(X[va]),tt(Y[va]),tt(MK[va]),tt(wt[va])
+Xtr,Ytr,Mtr=tt(X[tr]),tt(Y[tr]),tt(MK[tr]); Xva,Yva,Mva,Wva=tt(X[va]),tt(Y[va]),tt(MK[va]),tt(vv[va]/vv[va].mean())
 def predict(net,x,bs=65536):
     net.eval(); 
     with torch.no_grad(): return torch.cat([net(x[i:i+bs]) for i in range(0,len(x),bs)])
@@ -193,7 +192,11 @@ def train(seed,epochs=14,bs=4096,lr=2e-3):
         vl=loss_fn(predict(ema,Xva),Yva,Mva,Wva).item(); log("ep",ep,"train",round(l.item(),4),"val",round(vl,4))
         if vl<best[0]: best=(vl,{k:v.detach().clone() for k,v in ema.state_dict().items()})
     ema.load_state_dict(best[1]); return ema,best[0]
-net,vl=train(1)
+# how strongly to favour moments with many people out: chosen on 2023, weighting every customer equally
+cand={}
+for pw in (.5,.75):
+    wt=vv**pw; wt/=wt[tr].mean(); Wtr=tt(wt[tr]); cand[pw]=train(1); log("weight power",pw,"val customer loss",round(cand[pw][1],4))
+best_pw=min(cand,key=lambda q:cand[q][1]); net,vl=cand[best_pw]; wt=vv**best_pw; wt/=wt[tr].mean()
 log("params",sum(p.numel() for p in net.parameters()))
 
 # ---------- baselines (fit on train only)
@@ -243,7 +246,12 @@ for Rr in (4,8,12,24,48):
         for tau in (.1,.2,.3):
             stay=B[nm][:,k]<=tau; w=vt*Mt[:,k]; y=Yt[:,k]
             dec.append(dict(runway=Rr,model=nm,tau=tau,stay_share=float((w*stay).sum()/w.sum()),dark_if_stay=float((w*stay*y).sum()/max((w*stay).sum(),1e-9)),left_needlessly=float((w*~stay*(1-y)).sum()/w.sum())))
-RES["decision"]=dec
+RES["decision"]=dec; RES["weight_power"]={str(k):v[1] for k,v in cand.items()}
+# does it hold up when it matters most? moments with at least a fifth / half of the county out
+fr=vt/cust[ci1[te]]; tw=Xte[:,35]>0; RES["severe"]={}
+for nm,q in {"5 to 20%":(fr>=.05)&(fr<.2),"20 to 50%":(fr>=.2)&(fr<.5),"over 50%":fr>=.5,"hurricane or tropical storm warning in past day, 5%+":tw&(fr>=.05)}.items():
+    RES["severe"][nm]=dict(n=int(q.sum()),events=int(len(np.unique(evk[te][q]))),**{mn:{str(h):dict(p=float((B[mn][q][:,k]*vt[q]*Mt[q][:,k]).sum()/(vt[q]*Mt[q][:,k]).sum()),y=float((Yt[q][:,k]*vt[q]*Mt[q][:,k]).sum()/(vt[q]*Mt[q][:,k]).sum()),mae=float((np.abs(B[mn][q][:,k]-Yt[q][:,k])*vt[q]*Mt[q][:,k]).sum()/(vt[q]*Mt[q][:,k]).sum())) for k,h in ((5,8),(8,24),(11,72))} for mn in ("LightGBM, one model per horizon","Tideover network")})
+    log(nm,RES["severe"][nm])
 ys={}
 for y in TEST:
     m=Yr[te]==y; ys[y]={k:round(float((np.abs(p-Yt)*Mt*vt[:,None])[m].sum()/(Mt*vt[:,None])[m].sum()),4) for k,p in B.items() if "," not in k or "LightGBM" in k}

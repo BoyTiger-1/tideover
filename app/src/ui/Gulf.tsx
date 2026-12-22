@@ -4,8 +4,8 @@ export interface GulfData { t0: string; per: number; fips: number[]; out: number
 export interface Cam { x: number; y: number; dist: number; pitch: number; yaw: number }
 export interface Scene { hour: number; cam: Cam; home: 'grid' | 'battery' | 'dark' }
 
-const VS = `attribute vec4 a;uniform float o[64];uniform vec3 eye;uniform mat3 rot;uniform vec2 f;uniform float px;uniform vec2 off;uniform float halo;varying float b;varying float d;
-void main(){vec3 p=rot*(vec3(a.xy,0.)-eye);float z=max(-p.z,.01);gl_Position=vec4(p.xy*f/z+off,0.,1.);if(-p.z<.4)gl_Position=vec4(9.);
+const VS = `attribute vec4 a;uniform float o[64];uniform vec3 eye;uniform mat3 rot;uniform vec2 f;uniform float px;uniform vec2 off;uniform mediump float halo;varying float b;varying float d;
+void main(){vec3 p=rot*(vec3(a.xy,0.)-eye);float z=max(-p.z,.01);gl_Position=vec4(p.xy*f/z+off,0.,1.);if(-p.z<.4)gl_Position=vec4(9.,9.,9.,1.);
 float dark=0.;for(int i=0;i<64;i++){if(abs(float(i)-a.z)<.5)dark=o[i];}
 b=smoothstep(dark-.012,dark+.012,a.w);d=z;float s=clamp(px*(.55+.5*fract(a.w*37.))/z,1.7,24.);gl_PointSize=halo>0.?s*7.*b:s*mix(.8,1.,b);}`;
 const FS = `precision mediump float;uniform float halo;varying float b;varying float d;void main(){vec2 q=gl_PointCoord-.5;float r=dot(q,q)*4.;if(r>1.)discard;

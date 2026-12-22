@@ -40,7 +40,7 @@ export function Past() {
     <ol className="past">{now.map(r => { const w = bitsToWarn(r.e.w); return <li key={r.e.s} className={r.dark <= PASS ? 'ok' : 'no'}>
       <div><h3>{longDate(r.t)}</h3><p className="quiet">{w.length ? w.slice(0, 2).map(q => WARN_LABEL[q]).join(', ') : 'No storm warning in force'}. {compact.format(r.e.v[r.e.p])} customers out, {pct(r.e.v[r.e.p] / county.customers)} of the county.</p></div>
       <MiniTide v={r.curve} R={r.R} maxH={120} label={`${Math.round(r.dark * 100)} percent of homes still dark after ${dur(r.R)}`} />
-      <p className="res"><b>{pct(r.dark)}</b> still dark when it ran out, after {dur(r.R)}</p></li>; })}</ol>
+      <p className="res"><b>{pct(r.dark)}</b> still dark when it ran out, {dur(Math.round(r.R))} in</p></li>; })}</ol>
   </Page>;
 }
 
@@ -49,7 +49,7 @@ function Ladder({ data, total, at, pick }: { data: { wh: number; n: number }[]; 
   return <div ref={ref} className="laddersvg">{w > 0 && <svg width={w} height={H} role="img" aria-label="Outages survived for each size of extra battery">
     {[0, Math.round(total / 2), total].map(n => <g key={n}><line x1={L} x2={w} y1={y(n)} y2={y(n)} className="grid" /><text x={L - 6} y={y(n) + 4} textAnchor="end" className="ax">{n}</text></g>)}
     {data.map((d, i) => <g key={i} onClick={() => pick(i)} className="hit"><title>{`${nf.format(d.wh)} Wh extra: ${d.n} of ${total}`}</title><rect x={L + i * bw} y={0} width={bw} height={H - B} fill="transparent" /><path d={bar(L + i * bw + 1, y(d.n), Math.max(2, bw - 2), y(0) - y(d.n))} className={i === at ? 'col on' : 'col'} /></g>)}
-    {data.map((d, i) => d.wh % 4096 === 0 && <text key={i} x={L + (i + .5) * bw} y={H - 8} textAnchor="middle" className="ax">{d.wh === 0 ? 'now' : `+${Math.round(d.wh / 1024)} kWh`}</text>)}
+    {data.map((d, i) => d.wh % 4096 === 0 && <text key={i} x={i === data.length - 1 ? w : L + (i + .5) * bw} y={H - 8} textAnchor={i === data.length - 1 ? 'end' : 'middle'} className="ax">{d.wh === 0 ? 'now' : `+${Math.round(d.wh / 1024)} kWh`}</text>)}
   </svg>}</div>;
 }
 export const bar = (x: number, y: number, w: number, h: number) => { const r = Math.min(4, w / 2, h); return h <= 0 ? '' : `M${x} ${y + h}V${y + r}Q${x} ${y} ${x + r} ${y}H${x + w - r}Q${x + w} ${y} ${x + w} ${y + r}V${y + h}Z`; };

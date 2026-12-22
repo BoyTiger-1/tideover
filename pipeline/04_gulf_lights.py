@@ -30,7 +30,7 @@ for f in near:
     n = round(C[f]["customers"] / PER); w = np.array([q[1] for q in zips[f]], float); i = len(ids); ids.append(f)
     for (zc, _), k in zip(zips[f], rng.multinomial(n, w / w.sum())):
         la, lo, area = gz[zc]; x0, y0 = km(la, lo); r = math.sqrt(area / math.pi); r = min(r, 9)
-        th = rng.uniform(-.35, .35); d = r * np.sqrt(rng.random(k)) * np.where(rng.random(k) < .8, .85, 1.15); a = rng.random(k) * 2 * np.pi
+        th = rng.uniform(-.35, .35); d = r * np.abs(rng.normal(0, .5, k)) ** .8 * 1.25; a = rng.random(k) * 2 * np.pi
         u, v = d * np.cos(a), d * np.sin(a); st = max(.35, r / 9); m = rng.random(k) < .5
         u = np.where(m, np.round(u / st) * st, u); v = np.where(m, v, np.round(v / st) * st)
         for p, q in zip(u * math.cos(th) - v * math.sin(th), u * math.sin(th) + v * math.cos(th)): L.append((round(x0 + p, 2), round(y0 + q, 2), i))

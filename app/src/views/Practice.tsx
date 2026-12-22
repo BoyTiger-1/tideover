@@ -15,9 +15,8 @@ export function Practice() {
   return <Page wide title="Practice with a storm that already happened" lead="These all come from 2024 and 2025, after the model’s training data ends. Pick one, live through it hour by hour with your own kit, and check the forecast against what really happened.">
     {s.outage && <p className="notice">An outage is already running. Starting a practice replaces it. <a href="#/out">Go back to it</a></p>}
     <TideKey actual />
-    <div className="storms">{r.data.map(q => { const pk = Math.max(...q.v); return <article key={q.id} className="storm"><h2>{q.title}</h2><p>{q.blurb} {compact.format(pk)} customers out at the worst.</p>
-      <div className="snaps">{[3, 12, 36].filter(k => k < q.x.length && q.elev[k]).map(k => <Snap key={k} q={q} k={k} s={forward(w.data!, q.x[k]).mean} />)}</div>
-      <button className="btn small" onClick={() => start(q)}>Practice this one</button></article>; })}</div>
+    <div className="storms">{r.data.map(q => { const pk = Math.max(...q.v); return <article key={q.id} className="storm"><div><h2>{q.title}</h2><p>{q.blurb} {compact.format(pk)} customers out at the worst.</p><button className="btn small" onClick={() => start(q)}>Practice this one</button></div>
+      <div className="snaps">{[3, 12, 36].filter(k => k < q.x.length && q.elev[k]).map(k => <Snap key={k} q={q} k={k} s={forward(w.data!, q.x[k]).mean} />)}</div></article>; })}</div>
   </Page>;
 }
 
