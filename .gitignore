@@ -1,0 +1,8 @@
+.venv/
+node_modules/
+dist/
+/data_raw/
+/k_out/
+__pycache__/
+.DS_Store
+*.pt
