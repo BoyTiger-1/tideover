@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { forward, HORIZONS, hoursUntil, parseWeights, survivalAt } from '../src/engine/model';
 import { eventThreshold, explain, featurize, mask, N_FEATURES, warnFromEvent, type County } from '../src/engine/features';
 import { dutyHours, runway, savings, usableWh, withExtra, type Device, type Source } from '../src/engine/kit';
-import { darkAfter, decide, realisedCurve } from '../src/engine/decide';
+import { darkAfter, decide, isSevere, realisedCurve } from '../src/engine/decide';
 import { cells, parseCounts, rank } from '../src/engine/triage';
 import parity from './parity.json';
 
@@ -40,6 +40,11 @@ describe('kit', () => {
 describe('decision', () => {
   const c = HORIZONS.map(h => Math.exp(-h / 10));
   it('leaves room for the trip and the reserve', () => { const d = decide(c, 10, 1, 2, .1); expect(d.leaveIn).toBe(7); expect(d.level).toBe('ready'); expect(d.darkIfWait).toBeCloseTo(Math.exp(-.3), 5); });
+  it('does not say wait in a severe storm unless the cautious edge agrees', () => {
+    const hi = c.map((_, i) => i < 1 ? 1 : .5), a = decide(c, 40, 1, 2, .1, hi), b = decide(c, 40, 1, 2, .1, c);
+    expect([a.level, a.cautious, b.level, b.cautious]).toEqual(['ready', true, 'hold', false]);
+    expect(isSevere(600, 1000, false)).toBe(true); expect(isSevere(10, 1000, true)).toBe(true); expect(isSevere(null, 1000, false)).toBe(false);
+  });
   it('says go when there is no slack and hold when the odds are good', () => { expect(decide(c, 2, 1, 2, .1).level).toBe('go'); expect(decide(c, 40, 1, 2, .1).level).toBe('hold'); });
   it('takes the running minimum', () => { expect(realisedCurve([5, 10, 8, 9, 2], 1)).toEqual([1, .8, .8, .2]); expect(darkAfter({ f: 1, s: '', p: 1, w: 0, v: [5, 10, 8, 9, 2] }, 2.5)).toBeCloseTo(.5); });
 });

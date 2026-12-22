@@ -16,7 +16,7 @@ Use this production build for the video and for testing offline mode. `npm run d
 Tests:
 
 ```sh
-npm test                       # 21 unit tests, including a check of the browser model against PyTorch
+npm test                       # 22 unit tests, including a check of the browser model against PyTorch
 npm run e2e                    # user journeys in headless Chromium (server must be running)
 OFFLINE=1 npm run e2e          # the same, plus switching the network off (production build only)
 ```

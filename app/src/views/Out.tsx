@@ -31,6 +31,7 @@ function verdict(v: View, h: Household) {
   const d = v.decision, t = when(v.now + d.leaveIn * 3600e3, v.now, v.tz), place = h.destination || 'somewhere with power';
   if (d.runway >= 168) return { head: 'Nothing here runs out within a week.', body: 'If something in the house can’t go without power, add it to the kit so this page can watch it.' };
   if (d.level === 'go') return { head: d.runway <= 0 ? 'Your backup should be empty. Leave now.' : 'Leave now.', body: `${d.runway > 0 ? `The equipment has about ${dur(d.runway)} left. ` : ''}The trip and the hours you want in reserve use up what remains. Go to ${place}, or call 911 if you can’t travel.` };
+  if (d.cautious) return { head: `Be ready to leave by ${t}.`, body: `The forecast is good: ${pct(d.darkAtEnd)} chance it is still out when your equipment stops. But in storms this bad it has been too hopeful, so plan on leaving if the power isn’t back by then.` };
   if (d.level === 'ready') return { head: `Be ready to leave by ${t}.`, body: `There is a ${pct(d.backBefore)} chance the power is back before then. If it isn’t, don’t wait longer: from that point there would be a ${pct(d.darkIfWait)} chance the outage outlasts your equipment.` };
   return { head: 'You can wait for now.', body: `Your equipment will probably outlast this one: ${pct(d.darkAtEnd)} chance it is still out when the backup ends. If you are still dark at ${t}, go anyway.` };
 }

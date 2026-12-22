@@ -1,5 +1,5 @@
 /** Everything the outage screen needs, from what is stored plus the clock. */
-import { decide, realisedCurve, type Decision } from './engine/decide';
+import { decide, isSevere, realisedCurve, type Decision } from './engine/decide';
 import { bitsToWarn, eventThreshold, explain, featurize, type County, type Reason, type Warn } from './engine/features';
 import { CAP_H, runway } from './engine/kit';
 import { forward, HORIZONS, hoursUntil, survivalAt, type Forecast, type Weights } from './engine/model';
@@ -11,7 +11,7 @@ import { localHour } from './ui/format';
 export interface View {
   now: number; tz?: string; startedAt: number; elapsed: number; local: boolean;
   forecast: Forecast; decision: Decision; median: number | null; reasons: Reason[]; reasonH: number;
-  out: number | null; warnings: Warn[] | null; actual?: (h: number) => number; actualEnd?: number;
+  out: number | null; warnings: Warn[] | null; severe: boolean; actual?: (h: number) => number; actualEnd?: number;
 }
 
 export function runwayLeft(h: Household, o: Outage, now: number, tz?: string): number {
@@ -38,7 +38,9 @@ export function assess(h: Household, o: Outage, county: County, w: Weights, cloc
   const curve = localCurve();
   const forecast = local ? { mean: curve, low: curve, high: curve } : forward(w, x);
   const R = runwayLeft(h, { ...o, startedAt }, now, tz);
-  const decision = decide(forecast.mean, R, h.travelMin / 60, h.reserveH, h.tolerance);
+  const out = replay ? replay.v[hour] : last?.out ?? null, warnings = replay ? bitsToWarn(replay.w[hour]) : o.warnings;
+  const severe = !local && isSevere(out, county.customers, !!warnings?.includes('tropical'));
+  const decision = decide(forecast.mean, R, h.travelMin / 60, h.reserveH, h.tolerance, severe ? forecast.high : undefined);
   let k = HORIZONS.findIndex(q => q >= R); if (k < 0) k = HORIZONS.length - 1;
   let actual: View['actual'], actualEnd: number | undefined;
   if (replay) {
@@ -47,7 +49,7 @@ export function assess(h: Household, o: Outage, county: County, w: Weights, cloc
   return {
     now, tz, startedAt, elapsed: (now - startedAt) / 3600e3, local, forecast, decision, median: hoursUntil(forecast.mean, 0.5),
     reasons: local ? [] : explain(w, x, k), reasonH: HORIZONS[k],
-    out: replay ? replay.v[hour] : last?.out ?? null, warnings: replay ? bitsToWarn(replay.w[hour]) : o.warnings, actual, actualEnd,
+    out, warnings, severe, actual, actualEnd,
   };
 }
 

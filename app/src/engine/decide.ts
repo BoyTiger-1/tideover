@@ -13,15 +13,22 @@ export interface Decision {
   /** the same chance, if it is still out at the leave-by moment */
   darkIfWait: number;
   level: 'go' | 'ready' | 'hold';
+  /** true when only the cautious edge of the forecast argues against waiting */
+  cautious: boolean;
 }
 
-export function decide(curve: number[], runwayH: number, travelH: number, reserveH: number, tolerance: number): Decision {
+/** On 2024-25 storms the forecast ran too hopeful once half a county was out or a tropical warning was up. */
+export const isSevere = (out: number | null, customers: number, tropical: boolean) =>
+  tropical || (out !== null && customers > 0 && out / customers > 0.5);
+
+export function decide(curve: number[], runwayH: number, travelH: number, reserveH: number, tolerance: number, cautiousCurve?: number[]): Decision {
   const leaveIn = runwayH - travelH - reserveH;
   const sEnd = survivalAt(curve, runwayH), sLeave = survivalAt(curve, Math.max(0, leaveIn));
   const darkIfWait = Math.min(1, sEnd / Math.max(sLeave, 1e-9));
   // Within half an hour of the deadline there is nothing left to wait for.
-  const level = leaveIn <= 0.5 ? 'go' : sEnd <= tolerance ? 'hold' : 'ready';
-  return { runway: runwayH, leaveIn: Math.max(0, leaveIn), backBefore: 1 - sLeave, darkAtEnd: sEnd, darkIfWait, level };
+  const calm = sEnd <= tolerance, safe = calm && (!cautiousCurve || survivalAt(cautiousCurve, runwayH) <= tolerance);
+  const level = leaveIn <= 0.5 ? 'go' : safe ? 'hold' : 'ready';
+  return { runway: runwayH, leaveIn: Math.max(0, leaveIn), backBefore: 1 - sLeave, darkAtEnd: sEnd, darkIfWait, level, cautious: level === 'ready' && calm };
 }
 
 /** Upper bound on the share of homes dark at hour `from` still dark h hours later (running minimum of the count). */
