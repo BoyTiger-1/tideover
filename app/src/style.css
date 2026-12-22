@@ -166,3 +166,7 @@ table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th{t
   .burnrow{grid-template-columns:1fr}.burnrow.axis span{display:none}.who2 button{padding:8px 0 0}.burnedit{padding-left:0}.edit,.cols4{grid-template-columns:1fr 1fr}.srcrow{grid-template-columns:1fr 1fr}.srcrow .field:first-child{grid-column:1/-1}.readygrid,.body.two,.careful{grid-template-columns:1fr}.past>li{grid-template-columns:1fr}.steps li{grid-template-columns:6em 1fr}.out .verdict h1{max-width:none}.nextbar p{width:100%}.wind{margin-inline:0}}
 @media(max-width:560px){.stormlist button{flex-direction:column;gap:0}.rank th:nth-child(4),.rank td:nth-child(4){display:table-cell}.combo-in{margin-top:20px}.card{padding:20px}.dots i{width:7px}}
 @media print{.night,.top,.foot,.noprint{display:none!important}.card header svg{width:110px;height:110px}}
+
+.page:not(.body)::before{content:"";position:absolute;left:0;right:0;top:0;height:100svh;pointer-events:none;background:radial-gradient(ellipse 58% 80% at 0 38%,#0C0A09eb 30%,transparent),linear-gradient(#0C0A09d9,transparent 14%)}.page:not(.body)>*{position:relative}
+.panel h1,.panel .lead,.panel p,.verdict h1,.verdict>p,.facts,.scenecap,.readyhead,.head{text-shadow:0 0 18px #0C0A09,0 0 6px #0C0A09}.card,.card *{text-shadow:none}.panel .seg,.mini-rank,.stormlist,.picks{text-shadow:0 0 8px #0C0A09}
+@media(max-width:900px){.page:not(.body)::before{background:linear-gradient(#0C0A09f2 40%,#0C0A0980)}}

@@ -6,7 +6,7 @@ import { runway } from '../engine/kit';
 import { active, useStore, type Household } from '../store';
 import { Blank, CountyPicker, Loading, useCounty } from '../ui/bits';
 import { Hundred } from '../ui/Hundred';
-import { over, useNight } from '../ui/Night';
+import { over, phone, useNight } from '../ui/Night';
 import { useWidth } from '../ui/TideChart';
 import { clock, day, dur, localHour, placeName } from '../ui/format';
 import { download } from './Triage';
@@ -27,7 +27,7 @@ function Ahead({ c, h }: { c: County; h: Household | null }) {
   const crit = !!h?.devices.some(d => d.on && d.critical), R = crit ? runway(h!.devices, h!.sources, localHour(hz?.t ?? now)) : null, a = st ? afterWarning(st, R ?? 8) : null, odds = a && a.lost > 0 ? a.dark / a.lost : null;
   const leave = !!hz && R !== null && R < 168 && (kind === 'tropical' || kind === 'ice' ? R < 48 : false || (odds !== null && odds > h!.tolerance && (st?.p5 ?? 0) > .1));
   const plan = hz ? steps(hz.t, now, { battery: h?.sources.some(s => s.kind === 'battery') ?? true, generator: h?.sources.some(s => s.kind === 'generator') ?? false, tanks: h?.devices.some(d => d.tankH > 0) ?? false, leave, dest: h?.destination ?? '', travelMin: h?.travelMin ?? 60 }) : [];
-  useNight(() => ({ ...over(c, 260, .36, .3), off: [.1, .52], amber: true }), [c]);
+  useNight(() => ({ ...over(c, 260, .36, .3), off: phone() ? [0, .5] : [.52, .5], amber: true }), [c]);
   const blind = al.error && fc.error;
   return <div className="page ready"><header className="readyhead"><h1>{al.loading && !demo ? 'Reading the forecast' : hz ? leave ? `Be gone from here by ${at(hz.t - ((h!.travelMin / 60) + 1) * 36e5)}` : `Have everything charged by ${at(Math.max(now, hz.t - 3 * 36e5))}` : blind ? 'We can’t see the forecast' : 'Nothing on the way for three days'}</h1>
       <p className="lead">{demo ? 'This is an example: a hurricane warning that starts tomorrow. ' : ''}{hz ? `In ${placeName(c)}, ${hz.why} ${hz.t - now < 18e5 ? 'now' : 'at ' + at(hz.t)}.` : blind ? `The Weather Service did not answer. That is not an all-clear. Look at weather.gov or a local station, and keep everything charged meanwhile.` : `${placeName(c)}. No damaging gusts, ice or warnings in the Weather Service forecast. A good time to charge and test everything.`} {leave && 'If the power goes in weather like this, your equipment may not last, and the roads get worse with the storm.'}</p></header>

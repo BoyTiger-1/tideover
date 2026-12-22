@@ -6,7 +6,7 @@ import { go } from '../router';
 
 export function Settings() {
   const s = useStore(), [msg, setMsg] = useState(''), [sure, setSure] = useState(false), cur = active(s);
-  useNight(() => ({ ...wholeUS([.2, .3]), amber: true }), []);
+  useNight(() => ({ ...wholeUS([.5, 0], 7600), amber: true }), []);
   return <div className="page settings"><div className="head"><h1>Everything stays in this browser</h1><p className="lead">There is no account and no server. Your plan leaves this device only when you export it or send a link.</p></div>
     <section className="block"><h2>Households</h2><p className="quiet">Look after more than one person? Keep a kit for each and switch at the top of the screen.</p>
       <ul className="plain">{s.households.map(h => <li key={h.id}><span>{h.name || 'Unnamed household'}{h.id === cur?.id && ' (showing)'}</span><button className="link" onClick={() => { set(q => ({ ...q, activeId: h.id })); go('kit'); }}>Open</button><button className="link" onClick={() => { if (confirm(`Remove ${h.name || 'this household'} and its kit?`)) set(q => ({ ...q, households: q.households.filter(z => z.id !== h.id), activeId: null, outage: q.outage?.householdId === h.id ? null : q.outage })); }}>Remove<span className="vh"> {h.name}</span></button></li>)}</ul>

@@ -11,7 +11,7 @@ const site = () => location.href.split('#')[0];
 export function Card() {
   const s = useStore(), h = active(s), { county } = useCounty(h?.fips), [phones, setPhones] = useState(true), [code, setCode] = useState(''), [msg, setMsg] = useState('');
   useEffect(() => { if (h) pack(h, s.outage, Date.now(), phones).then(setCode, () => setCode('')); }, [h, s.outage, phones]);
-  useNight(() => county ? { ...over(county, 240, .5), off: [-.4, .1], amber: true } : null, [county]);
+  useNight(() => county ? { ...over(county, 240, .5), off: [-.5, -.55], amber: true } : null, [county]);
   const link = code && `${site()}#/plan/${code}`, qr = useMemo(() => { try { return link ? renderSVG(link, { border: 1 }) : ''; } catch { return ''; } }, [link]);
   if (!h) return <Blank title="One page for the fridge, one link for a phone" body="Set up a household and we make both: a card anyone can follow, and a link that shows the plan with a live countdown."><a className="btn" href="#/kit">Set up my home</a></Blank>;
   const send = async () => { try { if (navigator.share) await navigator.share({ title: 'Tideover plan for ' + (h.name || 'home'), url: link }); else { await navigator.clipboard.writeText(link); setMsg('Link copied.'); } } catch (e) { if ((e as Error).name !== 'AbortError') setMsg('Copying was blocked. Select the link below and copy it.'); } };
