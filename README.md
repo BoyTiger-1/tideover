@@ -6,7 +6,7 @@ Live: https://boytiger-1.github.io/tideover/
 
 Tideover is for people at home on oxygen concentrators, ventilators and feeding pumps, and whoever looks after them. When the power fails, it forecasts how long the outage will last, compares that with what is left in the household's batteries, and gives a time to leave by. It runs in the browser and keeps working with the internet down.
 
-Built for ForgeHacks, December 2026. Track: AI for Social Good.
+Built for ForgeHacks, December 2026. Track: AI for Social Good. It also fits Smart Infrastructure.
 
 ![Southeast Texas during Hurricane Beryl, one light per 120 customers](docs/01-storm.png)
 
@@ -20,12 +20,18 @@ Waiting too long is dangerous. Leaving every time isn't free either, because mov
 
 | Page | |
 |---|---|
-| Kit | List the equipment, its wattage, and what backs it up: power stations, UPS units, generators, oxygen cylinders. It simulates hour by hour when something essential stops. |
-| Power is out | Flip the switch. You get a leave-by time, the odds behind it, what moved the forecast, and what to switch off to buy time. Enter a customer count from the utility's map and the forecast sharpens. |
-| Past outages | Runs your kit through your county's ten worst outages since 2018, and shows whether a bigger battery would have changed anything. |
-| Practice | Go through Hurricane Beryl, Helene, Milton and other 2024-25 storms hour by hour, then reveal what really happened. |
-| Counties | A national map, and a call list for emergency managers: paste tonight's outage counts and it ranks counties by how many people on powered equipment are likely to still be dark in 8 hours. Exports CSV. |
-| Card, log, settings | A printable emergency card, a record of past forecasts against what happened, and JSON backup. |
+| Kit | Three blanks give a first answer: where you live, what can't stop, what backs it up. Then every device gets its own row on a timeline, and you can switch things off and watch the hours change. |
+| Power is out | Flip the switch. You get a leave-by time, the odds behind it, and what to unplug to buy time. Enter a customer count from the utility's map and the forecast sharpens. |
+| Past outages | Runs your kit through your county's ten worst outages since 2018, and shows what a bigger battery would have changed. |
+| Where to go | Shows which counties near you kept their lights during those same ten outages, the emergency departments there, and shelters open now. One tap makes a place the plan. |
+| Before a storm | Reads the National Weather Service forecast for your county, finds the first hour that could take the power out, and counts back from it. The steps go into your calendar. |
+| Card and link | A printed page for the fridge, and a link or QR code for whoever would help. The link opens the plan with a live countdown. The plan is inside the link and never reaches a server. |
+| Practice | Go through Beryl, Helene, Milton and other 2024-25 storms hour by hour, then reveal what really happened. |
+| Counties | For emergency managers. Each county page has a battery-loan planner: pick a battery size and see how many people on equipment it would have carried through each past outage. The call list takes tonight's counts and ranks counties by people likely to be dark in 8 hours. Both export CSV. |
+
+### When it doesn't know
+
+This is advice for people on life-support equipment, so gaps count against staying. The app leans towards leaving early, and says why on the page, when any of these is true: no customer count, a count over 3 hours old, warnings unknown or over 6 hours old, a severe storm, a county with fewer than 20 outages on record, or an outage past five days. A count over 12 hours old is not used at all. For a small local fault it never says "you can wait". With no recent reading from the power station's display it takes 10% off the hours it worked out. If the model can't load, it assumes the power stays out and still gives a time. If only half of a weather forecast loads, it calls the outlook unknown.
 
 ![Practice mode, one hour into Beryl](docs/02-power-out.png)
 ![The forecast and the battery on one clock](docs/03-forecast.png)
@@ -110,11 +116,13 @@ The lights on the home page follow real county outage counts, but their exact po
 - National Weather Service warnings, archived by the Iowa Environmental Mesonet; live alerts from api.weather.gov
 - HHS emPOWER Map historical dataset, December 2026
 - U.S. Census gazetteer and ZIP-to-county files; county shapes from us-atlas (ISC)
+- Hospitals with an emergency department: CMS Hospital General Information (public domain), placed at the centre of their ZIP code
+- Open shelters: FEMA's public OpenShelters service, read live
 - Typical device wattages from the University of Colorado Denver backup power calculator
 - EIA Electric Power Annual, table 11.1
 - Atkinson Hyperlegible Next and Mono, SIL Open Font License
 
-Code is under the MIT licence.
+The QR code is drawn by `uqr` (MIT). Code is under the MIT licence.
 
 ## AI tools used
 

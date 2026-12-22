@@ -21,7 +21,7 @@ export function Kit({ route }: { route: string[] }) {
 /** First run: one sentence with three blanks. */
 function First() {
   const [c, setC] = useState<County | null>(null), [kind, setKind] = useState('o2_5'), [size, setSize] = useState('1000');
-  useNight(() => c ? { ...over(c, 170), amber: true, marks: [{ x: world(c.lon, c.lat)[0], y: world(c.lon, c.lat)[1], kind: 'home', label: c.name }] } : { ...wholeUS([.38, -.02], 7000), amber: true }, [c]);
+  useNight(() => c ? { ...over(c, 170), amber: true, marks: [{ x: world(c.lon, c.lat)[0], y: world(c.lon, c.lat)[1], kind: 'home', label: 'You' }] } : { ...wholeUS([.38, -.02], 7000), amber: true }, [c]);
   const make = () => { const wh = SIZES.find(q => q[0] === size)![2]; addHousehold({ ...newHousehold('Home'), fips: c?.fips ?? null, devices: [device(kind)], sources: wh > 0 ? [battery(wh)] : wh < 0 ? [generator(24)] : [] }); };
   return <Stage className="first"><div className="panel"><h1>Three blanks, then you know.</h1>
     <form className="mad" onSubmit={e => { e.preventDefault(); make(); }}>

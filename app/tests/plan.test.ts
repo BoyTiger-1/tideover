@@ -53,6 +53,7 @@ describe('before a storm', () => {
   it('never schedules a step in the past and writes a calendar file', () => {
     const s = steps(now + 5 * H, now, { battery: true, generator: true, tanks: true, leave: true, dest: 'Katy, TX', travelMin: 60 }); expect(s.every(q => q.t >= now && q.t <= now + 5 * H)).toBe(true);
     const f = ics(s, now); expect(f.match(/BEGIN:VEVENT/g)).toHaveLength(s.length); expect(f).toContain('Leave for Katy\\, TX'); expect(f.split('\r\n').at(-1)).toBe('END:VCALENDAR');
+    const far = steps(now + 40 * H, now, { battery: true, generator: true, tanks: false, leave: true, dest: '', travelMin: 60 }); expect(far.at(-1)!.what).toMatch(/^Leave/);
   });
   it('reads between the recorded hours', () => expect(afterWarning({ n: 9, lost: .2, p5: 0, dark: { 4: .8, 8: .4 } }, 6).dark).toBeCloseTo(.6));
 });

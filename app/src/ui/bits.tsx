@@ -38,7 +38,7 @@ export function CountyPicker({ value, onPick, label = 'County or ZIP code' }: { 
   }, [q, cs.data, zips.data]);
   const pick = (c: County) => { onPick(c); setQ(''); setOpen(false); };
   return <div className="combo field"><label><span>{label}</span><span className="inp"><input role="combobox" aria-expanded={open && hits.length > 0} aria-controls="county-hits" autoComplete="off"
-    placeholder={value ? placeName(value) : 'e.g. 77084 or Harris, TX'} value={q} onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 150)}
+    className={value ? 'chosen' : undefined} placeholder={value ? placeName(value) : 'e.g. 77084 or Harris, TX'} value={q} onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 150)}
     onChange={e => { setQ(e.target.value); setOpen(true); setHi(0); }}
     onKeyDown={e => { if (e.key === 'ArrowDown') { setHi(h => Math.min(h + 1, hits.length - 1)); e.preventDefault(); } else if (e.key === 'ArrowUp') { setHi(h => Math.max(0, h - 1)); e.preventDefault(); } else if (e.key === 'Enter' && hits[hi]) { pick(hits[hi]); e.preventDefault(); } else if (e.key === 'Escape') setOpen(false); }} /></span></label>
     {open && q.trim().length >= 2 && <ul id="county-hits" role="listbox">{hits.map((c, i) => <li key={c.fips} role="option" aria-selected={i === hi} onPointerDown={() => pick(c)}>{placeName(c)}<small>{compact.format(c.customers)} electric customers</small></li>)}

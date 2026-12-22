@@ -35,13 +35,13 @@ export function afterWarning(r: Rec, R: number): { lost: number; dark: number } 
 export interface Step { t: number; what: string; why?: string }
 /** Counts back from the moment the weather could take the lights out. */
 export function steps(start: number, now: number, o: { battery: boolean; generator: boolean; tanks: boolean; leave: boolean; dest: string; travelMin: number }): Step[] {
-  const at = (h: number) => Math.max(now, start - h * 36e5), s: Step[] = [];
+  const at = (h: number) => Math.max(now, start - h * 36e5), s: Step[] = [], go = o.travelMin / 60 + 3, full = o.leave ? go + 1 : 3;
   s.push({ t: at(24), what: 'Call the equipment supplier' + (o.tanks ? ' and ask for full spare cylinders' : ''), why: 'They are hardest to reach once a storm starts' });
   s.push({ t: at(12), what: `Ring ahead to ${o.dest || 'the place you would go'}`, why: 'Check it has power and room for the equipment' });
-  if (o.leave) s.push({ t: at(o.travelMin / 60 + 3), what: `Leave for ${o.dest || 'somewhere with power'}`, why: 'Before the roads get bad' });
-  if (o.battery) s.push({ t: at(3), what: 'Everything charged to 100%', why: 'Power stations, spare batteries, phones' });
-  if (o.generator) s.push({ t: at(3), what: 'Fuel for the generator, and a test run outdoors' });
-  s.push({ t: at(1), what: 'Bag by the door: equipment, chargers, medicines, emergency card' });
+  if (o.leave) s.push({ t: at(go), what: `Leave for ${o.dest || 'somewhere with power'}`, why: 'Before the roads get bad' });
+  if (o.battery) s.push({ t: at(full), what: 'Everything charged to 100%', why: 'Power stations, spare batteries, phones' });
+  if (o.generator) s.push({ t: at(full), what: 'Fuel for the generator, and a test run outdoors' });
+  s.push({ t: at(o.leave ? go + .5 : 1), what: 'Bag by the door: equipment, chargers, medicines, emergency card' });
   return s.sort((a, b) => a.t - b.t);
 }
 const icsT = (t: number) => new Date(t).toISOString().replace(/[-:]|\.\d{3}/g, ''), esc = (s: string) => s.replace(/([,;\\])/g, '\\$1').replace(/\n/g, '\\n');

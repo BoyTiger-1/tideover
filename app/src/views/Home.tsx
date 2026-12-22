@@ -1,4 +1,4 @@
-import { fetchAlerts, loadHistory, useAsync } from '../data';
+import { fetchAlerts, loadHistory, loadNear, useAsync } from '../data';
 import { darkAfter, PASS } from '../engine/decide';
 import { runway } from '../engine/kit';
 import { active, useStore } from '../store';
@@ -23,6 +23,8 @@ export function Home() {
 function Mine() {
   const s = useStore(), h = active(s)!, { county } = useCounty(h.fips);
   const hist = useAsync(() => h.fips ? loadHistory(h.fips) : Promise.resolve(null), [h.fips]), al = useAsync(() => county && navigator.onLine ? fetchAlerts(county) : Promise.resolve(null), [county?.fips]);
+  // Fetched here so that “Where to go” is already on the device when the internet is down.
+  useAsync(() => h.fips ? loadNear(h.fips).catch(() => null) : Promise.resolve(null), [h.fips]);
   const R = runway(h.devices, h.sources, localHour(Date.now())), crit = h.devices.some(d => d.critical && d.on), n = hist.data?.length ?? 0, passes = hist.data?.filter(e => darkAfter(e, R) <= PASS).length ?? 0;
   const weather = !county ? '' : al.loading ? 'Checking the Weather Service…' : al.error || !al.data ? 'Could not reach the Weather Service.' : al.data.names.length ? `${al.data.names.join(', ')} in ${placeName(county)} right now.` : `No weather alerts for ${placeName(county)} right now.`;
   useNight(() => { if (!county) return { ...wholeUS(), amber: true }; const [x, y] = world(county.lon, county.lat); return { ...over(county, 110, .52), amber: true, marks: [{ x, y, kind: 'home', label: h.name || 'You' }] }; }, [county, h.name]);
