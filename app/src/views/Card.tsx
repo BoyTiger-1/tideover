@@ -8,7 +8,7 @@ export function Card() {
   if (!h) return <Page title="Emergency card"><p className="notice">Set up a <a href="#/kit">household</a> first.</p></Page>;
   // Printed once and used at any hour, so quote the worst start time.
   const R = Math.min(...Array.from({ length: 24 }, (_, i) => runway(h.devices, h.sources, i))), leave = Math.max(0, R - h.travelMin / 60 - h.reserveH), crit = h.devices.filter(d => d.critical);
-  return <div className="page"><div className="head noprint"><h1>Emergency card</h1><p className="lead">Print it, fill in anything that is missing by hand, and tape it where a neighbour or a paramedic would look.</p><button className="btn" onClick={() => print()}>Print</button></div>
+  return <div className="page cardpage"><div className="head noprint"><h1>Emergency card</h1><p className="lead">Print it, fill in anything that is missing by hand, and tape it where a neighbour or a paramedic would look.</p><button className="btn" onClick={() => print()}>Print</button></div>
     <article className="card"><header><h2>If the power is out</h2><p>{h.name}{county && `, ${placeName(county)}`}</p></header>
       {crit.length > 0 && R < 168 ? <p className="rule">Leave within <b>{dur(leave)}</b> of the power failing, unless it is back. Equipment stops after about {dur(R)}.</p> : <p className="rule">Add essential equipment to the kit to work out a leave-by time.</p>}
       <div className="cardcols"><section><h3>Must keep running</h3><ul>{crit.map(d => <li key={d.id}>{d.name}, {d.watts} W{d.tankH > 0 && `, ${d.tankH} h backup without power`}</li>)}{!crit.length && <li className="blank" />}</ul>
