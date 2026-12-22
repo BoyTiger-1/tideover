@@ -45,7 +45,7 @@ function Calib({ bins, h }: { bins: { p: number; y: number; n: number }[]; h: nu
 /** The one idea everything rests on, on the real Beryl count. Drag to choose when your power went out. */
 function RunMin({ events }: { events: number }) {
   const r = useAsync(loadReplays, []), [t0, setT0] = useState(4), [ref, w] = useWidth<HTMLDivElement>(), v = r.data?.find(q => q.id === 'beryl')?.v.slice(0, 168) ?? [];
-  const n = v.length, H = phone() ? 260 : 330, B = 30, rows = 26, max = Math.max(1, ...v), cw = n ? w / n : 0, rh = (H - B - 6) / rows, c = n ? realisedCurve(v, t0) : [], at = (h: number) => Math.round((c[h] ?? 0) * 100);
+  const n = v.length, H = phone() ? 260 : Math.max(330, Math.min(560, innerHeight * .44)), B = 30, rows = 26, max = Math.max(1, ...v), cw = n ? w / n : 0, rh = (H - B - 6) / rows, c = n ? realisedCurve(v, t0) : [], at = (h: number) => Math.round((c[h] ?? 0) * 100);
   useNight(() => ({ ...over({ lon: -95.4, lat: 29.86 }, 300, .42), off: [.25, .55], amber: false }), []);
   const drag = (e: React.PointerEvent<SVGSVGElement>) => { if (e.type === 'pointermove' && e.pointerType !== 'mouse' && !e.buttons) return; const b = e.currentTarget.getBoundingClientRect(); setT0(Math.min(n - 30, Math.max(0, Math.floor((e.clientX - b.left) / cw)))); };
   return <Stage className="runmin"><div className="panel"><h1>One home, from a county count</h1>

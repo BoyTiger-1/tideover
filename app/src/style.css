@@ -170,3 +170,5 @@ table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th{t
 .page:not(.body)::before{content:"";position:absolute;left:0;right:0;top:0;height:100svh;pointer-events:none;background:radial-gradient(ellipse 58% 80% at 0 38%,#0C0A09eb 30%,transparent),linear-gradient(#0C0A09d9,transparent 14%)}.page:not(.body)>*{position:relative}
 .panel h1,.panel .lead,.panel p,.verdict h1,.verdict>p,.facts,.scenecap,.readyhead,.head{text-shadow:0 0 18px #0C0A09,0 0 6px #0C0A09}.card,.card *{text-shadow:none}.panel .seg,.mini-rank,.stormlist,.picks{text-shadow:0 0 8px #0C0A09}
 @media(max-width:900px){.page:not(.body)::before{background:linear-gradient(#0C0A09f2 40%,#0C0A0980)}}
+@media(min-width:1700px){html{font-size:112.5%}.panel{max-width:min(660px,40vw)}}
+.onward{margin-top:8px;font-size:1.0625rem}
