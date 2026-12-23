@@ -32,10 +32,10 @@ When the lights go out, you flip a switch in the app. It gives you one time: be 
 
 Four things help before that night comes:
 
-- **Past outages** runs your kit through your county's ten worst outages since 2018.
-- **Where to go** shows which nearby counties kept their lights in those same outages, with emergency departments and open shelters.
-- **Before a storm** reads the National Weather Service forecast, counts back from the first dangerous hour, and puts the steps in your calendar.
-- **The plan link** lets a daughter or a neighbour open the whole plan on their phone with a live countdown. The plan is inside the link, so it never reaches a server.
+- Past outages runs your kit through your county's ten worst outages since 2018.
+- Where to go shows which nearby counties kept their lights in those same outages, with emergency departments and open shelters.
+- Before a storm reads the National Weather Service forecast, counts back from the first dangerous hour, and puts the steps in your calendar.
+- The plan link lets a daughter or a neighbour open the whole plan on their phone with a live countdown. The plan is inside the link, so it never reaches a server.
 
 Counties get their own tools. One takes tonight's outage counts and ranks counties by how many people on powered medical equipment are likely to still be dark in eight hours. The other plans a battery-loan scheme: pick a battery size and see how many people it would have carried through each past outage.
 

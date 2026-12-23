@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { renderSVG } from 'uqr';
+import { MARGIN } from '../engine/decide';
 import { runway } from '../engine/kit';
 import { pack } from '../engine/share';
 import { active, useStore, type Household } from '../store';
@@ -26,9 +27,9 @@ export function Card() {
 
 export function Paper({ h, place, qr }: { h: Household; place: string; qr: string }) {
   // Printed once and used at any hour, so quote the worst start time.
-  const R = Math.min(...Array.from({ length: 24 }, (_, i) => runway(h.devices, h.sources, i))), leave = Math.max(0, R - h.travelMin / 60 - h.reserveH), crit = h.devices.filter(d => d.critical);
+  const R = Math.min(...Array.from({ length: 24 }, (_, i) => runway(h.devices, h.sources, i))), leave = Math.max(0, R * MARGIN - h.travelMin / 60 - h.reserveH), crit = h.devices.filter(d => d.critical);
   return <article className="card"><header><div><h2>If the power is out</h2><p>{h.name}{place && `, ${place}`}</p></div>{qr && <figure><div dangerouslySetInnerHTML={{ __html: qr }} role="img" aria-label="QR code that opens this plan" /><figcaption>Scan for the live plan</figcaption></figure>}</header>
-      {crit.length > 0 && R < 168 ? <p className="rule">Leave within <b>{dur(leave)}</b> of the power failing, unless it is back. Equipment stops after about {dur(R)}.</p> : <p className="rule">Add essential equipment to the kit to work out a leave-by time.</p>}
+      {crit.length > 0 && R < 168 ? <p className="rule">Leave within <b>{dur(leave)}</b> of the power failing, unless it is back. Equipment is worked out to stop after {dur(R)}, and 10% is taken off to be safe.</p> : <p className="rule">Add essential equipment to the kit to work out a leave-by time.</p>}
       <div className="cardcols"><section><h3>Must keep running</h3><ul>{crit.map(d => <li key={d.id}>{d.name}, {d.watts} W{d.tankH > 0 && `, ${d.tankH} h backup without power`}</li>)}{!crit.length && <li className="blank" />}</ul>
         <h3>Backup power</h3><ul>{h.sources.map(s => <li key={s.id}>{s.qty > 1 && `${s.qty} × `}{s.name}, {s.kind === 'battery' ? `${s.wh} Wh` : `${s.fuelH} h of fuel, outdoors only`}</li>)}{!h.sources.length && <li className="blank" />}</ul>
         <h3>Switch off first</h3><ul>{h.devices.filter(d => !d.critical).map(d => <li key={d.id}>{d.name}</li>)}</ul></section>

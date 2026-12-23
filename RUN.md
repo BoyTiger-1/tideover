@@ -18,7 +18,7 @@ Tests:
 ```sh
 npm test                       # 46 unit tests, including a check of the browser model against PyTorch
 npm run e2e                    # 21 checks of the user journeys in headless Chromium (server must be running)
-OFFLINE=1 npm run e2e          # the same, plus switching the network off (production build only)
+OFFLINE=1 npm run e2e          # 22 checks: the same, plus switching the network off (production build only)
 ```
 
 The end-to-end run looks for Playwright's headless Chromium in `~/Library/Caches/ms-playwright`. If it isn't there, run `npx playwright install chromium-headless-shell`.
