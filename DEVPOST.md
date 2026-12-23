@@ -26,11 +26,18 @@ About 3.2 million people on Medicare use medical equipment that plugs into the w
 
 ## What it does
 
-You list the equipment that has to stay on and what backs it up. When the lights go out, you flip a switch in the app. It gives you one time: be ready to leave by 3:15 PM. Under that are the odds the power is back before then, the forecast and the battery on one chart, and what to unplug to buy more hours. If you type in the customer count from your utility's map, the forecast gets sharper.
+You fill in three blanks: where you live, what can't stop, and what backs it up. That gives a first answer, such as "7 h 30 min without the grid", and a timeline showing when each device goes quiet and what to unplug.
 
-Before any storm, you can run your kit through your county's ten worst outages since 2018 and see which ones it would have survived. You can also practise with a real storm hour by hour, then reveal what happened. There's a printable emergency card for the fridge.
+When the lights go out, you flip a switch in the app. It gives you one time: be ready to leave by 3:15 PM. Under that are the odds the power is back before then. If you type in the customer count from your utility's map, the forecast gets sharper.
 
-For emergency managers, a second tool takes tonight's outage counts and ranks counties by how many people on powered medical equipment are likely to still be dark in eight hours.
+Four things help before that night comes:
+
+- **Past outages** runs your kit through your county's ten worst outages since 2018.
+- **Where to go** shows which nearby counties kept their lights in those same outages, with emergency departments and open shelters.
+- **Before a storm** reads the National Weather Service forecast, counts back from the first dangerous hour, and puts the steps in your calendar.
+- **The plan link** lets a daughter or a neighbour open the whole plan on their phone with a live countdown. The plan is inside the link, so it never reaches a server.
+
+Counties get their own tools. One takes tonight's outage counts and ranks counties by how many people on powered medical equipment are likely to still be dark in eight hours. The other plans a battery-loan scheme: pick a battery size and see how many people it would have carried through each past outage.
 
 ## How we built it
 
@@ -38,7 +45,7 @@ The outage data is EAGLE-I from Oak Ridge National Laboratory, which counts cust
 
 We joined the counts to the National Weather Service warning archive and trained a small PyTorch network from scratch on 2.5 million moments from 705,000 county outages, 2018 to 2022. It has 66,925 weights. We hid groups of inputs at random during training, so it still answers when all you know is your county and the time.
 
-The app is React and TypeScript. The network, the battery simulator and the decision rule all run in the browser, and a service worker keeps everything available offline. The night scene on the home page is raw WebGL, one light per 120 customers, driven by the real county counts from Beryl.
+The app is React and TypeScript. The network, the battery simulator and the decision rule all run in the browser, and a service worker keeps everything available offline. Every page sits on one night scene in raw WebGL. White lights are homes with power, amber ones are homes on medical equipment at the county's real rate, and moving between pages flies the camera across the same map.
 
 There is no API key and no hosted AI. What you enter stays on your device.
 
@@ -48,7 +55,7 @@ We used Claude Code, an AI coding assistant, to write code and draft text.
 
 Outage feeds drop to zero when a utility's website fails, which looks exactly like everyone getting power back. We had to repair those gaps by rule, and leave out about 4 million county-hours we couldn't judge.
 
-The harder one was finding that the forecast is too hopeful in the worst storms. With over half a county out, it expected 32% of homes dark a day later, and 37% were. In those conditions the app now checks the pessimistic edge of its forecast before it will say "you can wait". The gap is printed on the How it works page.
+The harder one was the worst storms. In 2024 and 2025, with over half a county out, the model expected 32% of homes dark a day later, and 37% were. We added a rule: in a severe storm, check the pessimistic edge of the forecast before saying "you can wait". Then we tested the rule on 2,798 severe storms from 2018 to 2023, using networks that had never seen those years. With 8 hours of battery, it cut the share of waiting homes left in the dark from 6.4% to 2.8%. It also told far fewer people they could wait, and a plain stricter limit did just as well. We kept it, and all of that is on the How it works page.
 
 ## Accomplishments that we're proud of
 
@@ -60,7 +67,7 @@ And it works in airplane mode, which matters for an app about losing power.
 
 ## What we learned
 
-County totals can say something about one home if you are careful about which direction you might be wrong. We also learned to look at the worst storms separately. The averages looked fine and hid the problem.
+County totals can say something about one home if you are careful about which direction you might be wrong. We also learned to look at the worst storms separately. The averages looked fine and hid the problem. And testing our own fix on other years showed us that our reason for it was only half right.
 
 ## What's next for Tideover
 
@@ -80,11 +87,19 @@ pytorch, python, typescript, react, vite, webgl, service-worker, d3-geo, playwri
 
 1. `docs/01-storm.png` (thumbnail)
 2. `docs/02-power-out.png`
-3. `docs/03-forecast.png`
+3. `docs/09-kit.png`
 4. `docs/04-past-outages.png`
-5. `docs/06-county-triage.png`
-6. `docs/10-phone.png`
-7. `docs/09-method.png`
+5. `docs/05-where-to-go.png`
+6. `docs/06-before-a-storm.png`
+7. `docs/07-call-list.png`
+8. `docs/08-county-planner.png`
+9. `docs/12-phone.png`
+
+## If it is also entered elsewhere
+
+**Smart Infrastructure.** Tideover turns two public feeds, county outage counts and weather warnings, into a restoration forecast for every U.S. county with enough records. An emergency office can rank tonight's outages by people on medical equipment, and size a battery-loan scheme from its own county's history. Both export to CSV.
+
+**AI for Humanity.** The AI is a small network trained from scratch on public data. It runs on the phone with no account and no connection. When information is missing or old, it leans towards leaving early and says why. We publish where it fails.
 
 ## Answers to what the rules ask for
 

@@ -35,8 +35,10 @@ This is advice for people on life-support equipment, so gaps count against stayi
 
 ![Practice mode, one hour into Beryl](docs/02-power-out.png)
 ![The forecast and the battery on one clock](docs/03-forecast.png)
-![County call list](docs/06-county-triage.png)
-![On a phone](docs/10-phone.png)
+![Which nearby counties kept their lights](docs/05-where-to-go.png)
+![Counting back from a hurricane warning](docs/06-before-a-storm.png)
+![County call list](docs/07-call-list.png)
+![On a phone](docs/12-phone.png)
 
 ## Run it
 
@@ -91,12 +93,35 @@ As a decision: suppose every home has 8 hours of battery and stays only when the
 
 ### Where it is wrong
 
-The worse the disaster, the more hopeful the forecast. With more than half a county out, it expected 32% of homes to be dark a day later and 37% were. Under a hurricane or tropical storm warning with at least 5% out, it expected 46% and got 57%. So in those conditions the app only says "you can wait" if the worst-tenth edge of the forecast agrees. We added that rule after seeing the test results and have not scored it separately.
+In 2024 and 2025, the worse the disaster, the more hopeful the forecast. With more than half a county out, it expected 32% of homes to be dark a day later and 37% were. Under a hurricane or tropical storm warning with at least 5% out, it expected 46% and got 57%.
+
+So in a severe storm (more than half the county out, or a tropical warning) the app only says "you can wait" if the worst-tenth edge of the forecast agrees. We thought of that rule after seeing those results, so we tested it on other years: six new networks each forecast one year from 2018 to 2023 that they had not been trained on. That gave 2,798 severe storms, counting each run of severe hours in a state as one.
+
+| Battery | Told to wait, no rule | Of those, still dark | Told to wait, with rule | Of those, still dark |
+|---|---|---|---|---|
+| 8 h | 11.7% | 6.4% | 1.9% | 2.8% |
+| 12 h | 15.7% | 4.5% | 8.0% | 1.8% |
+| 24 h | 25.0% | 3.2% | 15.6% | 0.9% |
+| 48 h | 40.1% | 3.1% | 26.3% | 1.1% |
+
+What we make of it:
+
+- The rule lowers the risk, and the price is more trips that turn out to be unnecessary. At 8 hours, 41% of homes are told to get ready to leave although their power comes back in time, against 32% without the rule.
+- It is no smarter than a stricter limit. Asking the plain forecast for a 1 in 50 risk instead of 1 in 10 gives the same result at 8 hours (2.6% still dark). Correcting the forecast's calibration from the other storms did not help.
+- The reason we gave for it did not hold in earlier years. In 2018 to 2023 the forecast was not too hopeful on average in severe storms (37% forecast and 36% real at 24 hours). In 2024 and 2025 it was (32% and 36%).
+- Without the rule, the 1 in 10 limit is broken in two places at 12 hours: under tropical warnings in 2018 to 2023 (11.7% still dark, 95% interval 6 to 21) and in severe storms in 2024 and 2025 (15.3%, interval 4 to 25).
+
+We kept the rule because leaving too early is the smaller mistake here. We kept the original network too, since nothing in this round forecast better.
+
+The same test set the limits on old customer counts. With 24 hours of battery, homes told to wait on a 6-hour-old count were still dark 5.6% of the time, on a 12-hour-old count 8.3%, and on a day-old count 17.4%.
 
 Other limits:
 
 - It forecasts for a county, not a street. One downed line at your own house can take much longer.
 - The worst-tenth edge is too tight early on. At 4 hours ahead, 22% of outcomes were worse than it. By 12 hours it is 11%.
+- The record behind "Before a storm" is from 2018 to 2023 and was too low for recent hurricanes: 7.8 in 100 homes lost power under tropical warnings then, 17.6 in 100 in 2024 and 2025. The page says so.
+- With only 8 hours of battery and no customer count, the app will almost never say "you can wait". That is deliberate, and it will send some people out for nothing.
+- "Where to go" is about whole counties. A county that kept its lights can still have dark streets, and the drive time is an estimate from straight-line distance.
 - EAGLE-I has gaps. We repaired them by rule and left out about 4 million county-hours that could have been either a recovery or a dead feed.
 - The kit simulator uses typical wattages until you enter your own. Batteries fade with age and cold.
 - The public live feed of county outages had stopped updating when we checked in December 2026. The app refuses a feed older than 3 hours and asks for a count instead.
@@ -107,7 +132,7 @@ The lights on the home page follow real county outage counts, but their exact po
 ## Repository
 
 - `app/` React, TypeScript, Vite. `src/engine` holds the model, features, kit simulator and decision rule. `src/views` holds the pages.
-- `pipeline/` data and training. Not needed to run the app.
+- `pipeline/` data, training and the caution-rule test (`k3`, `07_safety_rule.py`). Not needed to run the app.
 - `IDEA.md` how the idea was picked and what already exists.
 
 ## Data and licences

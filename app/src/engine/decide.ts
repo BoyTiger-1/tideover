@@ -41,7 +41,7 @@ export function cautions(k: Known): { forecast: boolean; gauge: boolean; why: st
     else if (k.countAge > COUNT_OLD_H) why.push(`The last customer count is ${Math.round(k.countAge)} hours old. A lot can change in that time.`);
     if (k.warnings === null) why.push('We could not check the weather warnings.');
     else if (k.warnAge !== null && k.warnAge > WARN_OLD_H) why.push(`The weather warnings were last checked ${Math.round(k.warnAge)} hours ago.`);
-    if (isSevere(k.out, k.county.customers, !!k.warnings?.includes('tropical'))) why.push('In storms this bad the forecast has been too hopeful.');
+    if (isSevere(k.out, k.county.customers, !!k.warnings?.includes('tropical'))) why.push('This is a severe storm. In 2024 and 2025 the forecast was too hopeful in storms like it, so we hold it to a stricter limit.');
     if (k.county.events < 20) why.push('This county has few outages on record, so the forecast leans on places like it.');
     if (k.elapsed > 120) why.push('The power has been out for more than five days. Few outages on record last this long.');
   }
