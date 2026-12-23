@@ -99,6 +99,6 @@ export const useUndo = () => useSyncExternalStore(f => { undoSubs.add(f); return
 
 /** Ends the outage, files it, and plugs everything back in. */
 export function endOutage(how: 'power' | 'left', at: { now: number; startedAt: number; fips: number; peak: number | null; practice?: string }) {
-  setUndo(how === 'power' ? 'Outage ended and saved' : 'Saved', s => { const o = s.outage; if (!o) return s; const h = s.households.find(q => q.id === o.householdId); return { ...s, outage: null, storm: null, households: s.households.map(q => q.id === o.householdId && o.wasOn ? { ...q, devices: q.devices.map(d => o.wasOn!.includes(d.id) ? { ...d, on: true } : d) } : q),
+  setUndo(how === 'power' ? (at.practice ? 'Practice saved' : 'Outage ended and saved') : 'Saved', s => { const o = s.outage; if (!o) return s; const h = s.households.find(q => q.id === o.householdId); return { ...s, outage: null, storm: null, households: s.households.map(q => q.id === o.householdId && o.wasOn ? { ...q, devices: q.devices.map(d => o.wasOn!.includes(d.id) ? { ...d, on: true } : d) } : q),
     log: [{ id: uid(), householdId: o.householdId, householdName: h?.name ?? '', fips: at.fips, startedAt: at.startedAt, endedAt: at.now, forecast: o.first ?? null, peak: at.peak, ended: how, practice: at.practice, note: '' }, ...s.log] }; });
 }
