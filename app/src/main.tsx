@@ -1,5 +1,5 @@
 import { createRoot } from 'react-dom/client';
-import '@fontsource-variable/atkinson-hyperlegible-mono';
+import '@fontsource-variable/sn-pro';
 import '@fontsource-variable/atkinson-hyperlegible-next';
 import './style.css';
 import { App } from './App';

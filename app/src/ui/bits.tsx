@@ -1,17 +1,29 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { loadCounties, load, useAsync } from '../data';
 import type { County } from '../engine/features';
+import { liftFor, useLook } from '../scene/Scene';
+import type { Look } from '../scene/street';
+import { Icon } from './icons';
 import { placeName, compact } from './format';
-import { Stage, useNight, wholeUS } from './Night';
 
-/** Empty, loading, error and first-run states: the whole country at night, and one thing to do. */
-export function Blank({ title, body, children }: { title: ReactNode; body?: ReactNode; children?: ReactNode }) {
-  useNight(() => ({ ...wholeUS([.28, -.02]), amber: true }), []);
-  return <Stage className="blankpage"><div className="panel"><h1>{title}</h1>{body && <p className="lead">{body}</p>}{children && <div className="row">{children}</div>}</div></Stage>;
+/** Loading, empty, error and "nothing yet" screens: still the street, with one thing to do. */
+export function Blank({ title, body, children, art }: { title: ReactNode; body?: ReactNode; children?: ReactNode; art?: ReactNode }) {
+  useLook(() => ({ lift: 90 }), []);
+  return <div className="hero"><div className="say"><h1>{title}</h1></div>{(body || children) && <div className="dock"><div className="gap" style={{ justifyItems: 'center', textAlign: 'center' }}>{art}{body && <p style={{ maxWidth: '52ch' }}>{body}</p>}{children && <div className="row c">{children}</div>}</div></div>}</div>;
 }
-
-export const Page = ({ title, lead, children, wide }: { title: ReactNode; lead?: ReactNode; children: ReactNode; wide?: boolean }) =>
-  <div className={wide ? 'page wide' : 'page'}><div className="head"><h1>{title}</h1>{lead && <p className="lead">{lead}</p>}</div>{children}</div>;
+/** Inner pages: words in the sky, the rooftops, then a sheet that slides up over the street. */
+export function Page({ title, lead, look, deps = [], children, show = 110, plain }: { title: ReactNode; lead?: ReactNode; look?: () => Partial<Look>; deps?: unknown[]; children: ReactNode; show?: number; plain?: boolean }) {
+  const band = useRef<HTMLDivElement>(null), [y, setY] = useState(0);
+  useEffect(() => { const o = new ResizeObserver(() => setY(band.current!.offsetHeight)); o.observe(band.current!); return () => o.disconnect(); }, []);
+  useLook(() => ({ lift: liftFor(y || 280, show), ...look?.() }), [y, ...deps]);
+  return <><div className="band" ref={band} style={{ paddingBottom: show * .82 }}><h1>{title}</h1>{lead && <p>{lead}</p>}</div>{plain ? children : <div className="sheet stack">{children}</div>}</>;
+}
+/** A window over the page. The browser's own dialog, so Escape, focus and screen readers behave. */
+export function Pop({ title, onClose, children }: { title: ReactNode; onClose: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => { const d = ref.current!; if (!d.open) d.showModal(); return () => d.close(); }, []);
+  return <dialog ref={ref} onCancel={e => { e.preventDefault(); onClose(); }} onClick={e => { if (e.target === ref.current) onClose(); }}><div className="pop"><header><h2>{title}</h2><button className="close" onClick={onClose} aria-label="Close"><Icon n="x" /></button></header>{children}</div></dialog>;
+}
 
 export const Loading = ({ what }: { what: string }) => <p className="quiet" role="status">Loading {what}…</p>;
 export const Failed = ({ what, error }: { what: string; error: string }) => <p className="notice bad" role="alert">Could not load {what}. {navigator.onLine ? error : 'You are offline, and this part was not saved to the phone yet.'}</p>;

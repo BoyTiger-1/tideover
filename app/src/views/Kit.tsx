@@ -1,77 +1,57 @@
 import { useState } from 'react';
-import { CATALOG, runway, savings, usableWh, type Device, type Source } from '../engine/kit';
-import { active, addHousehold, newHousehold, sampleHousehold, uid, updateHousehold, useStore } from '../store';
-import { CountyPicker, Num, Text, useCounty } from '../ui/bits';
+import { burn, runway, savings, usableWh, type Device } from '../engine/kit';
+import { effective, findDevices, isOxygen, readLabel } from '../engine/supply';
+import { active, addHousehold, newHousehold, setUndo, updateHousehold, useStore } from '../store';
+import { makeDevice } from '../kitparts';
+import { Art } from '../ui/art';
+import { Num, Page, Pop, Text } from '../ui/bits';
 import { Burn } from '../ui/Burn';
-import { over, Stage, useNight, wholeUS } from '../ui/Night';
-import { world } from '../ui/sky';
-import { dur, localHour, nf } from '../ui/format';
-import type { County } from '../engine/features';
+import { Icon } from '../ui/icons';
+import { Big } from '../ui/pictures';
+import { clock, dur, localHour, nf } from '../ui/format';
 
-const SIZES: [string, string, number][] = [['none', 'nothing yet', 0], ['500', 'a small power station, 500 Wh', 500], ['1000', 'a power station, 1,000 Wh', 1000], ['2000', 'a big power station, 2,000 Wh', 2000], ['4000', 'two big power stations, 4,000 Wh', 4000], ['gen', 'a generator and a day of fuel', -1]];
-const battery = (wh: number): Source => ({ id: uid(), kind: 'battery', name: 'Portable power station', wh, qty: 1, chargePct: 100, fuelH: 0, maxW: 0 });
-const generator = (fuelH = 8): Source => ({ id: uid(), kind: 'generator', name: 'Generator', wh: 0, qty: 1, chargePct: 100, fuelH, maxW: 2000 });
-const device = (kind: string): Device => { const { group: _g, ...c } = CATALOG.find(q => q.kind === kind)!; return { ...c, id: uid(), internalH: 0, tankH: 0, on: true }; };
-
-export function Kit({ route }: { route: string[] }) {
-  const s = useStore(), h = active(s);
-  return h ? <Editor key={h.id} needPlace={route[1] === 'start'} /> : <First />;
+/** Everything plugged in, plugged in. Pull a plug and the hours change. */
+export function Kit() {
+  const s = useStore(), h = active(s) ?? newHousehold('Home'), have = !!active(s), [open, setOpen] = useState<string | null>(null), [add, setAdd] = useState(false), [at, setAt] = useState<'now' | 'evening' | 'morning'>('now');
+  const up = (p: Parameters<typeof updateHousehold>[1]) => have ? updateHousehold(h.id, p) : void addHousehold({ ...h, ...p }), dev = (id: string, p: Partial<Device>) => up({ devices: h.devices.map(d => d.id === id ? { ...d, ...p } : d) });
+  const hr = (x: number) => { const d = new Date(); d.setHours(x, 0, 0, 0); if (+d < Date.now()) d.setDate(d.getDate() + 1); return +d; }, from = at === 'now' ? Date.now() : hr(at === 'evening' ? 22 : 8), hour = localHour(from), e = effective(h, s), R = runway(e.devices, e.sources, hour), crit = h.devices.some(d => d.critical && d.on), save = savings(e.devices, e.sources, hour), row = [...h.devices].sort((a, b) => Number(b.critical) - Number(a.critical)), cur = h.devices.find(d => d.id === open), B = burn(e.devices, e.sources, hour);
+  return <Page title="What’s plugged in" lead="Pull a plug to see how many hours it buys. Tap a machine to put in its real figures." deps={[at, R > 0]} look={() => ({ hour, home: R > 0 || !crit ? 'grid' : 'dark' })}>
+    <section><div className="wall" tabIndex={-1}><div className="wallin"><div className="shelf">
+      {row.map(d => <div key={d.id} className="gear"><button onClick={() => setOpen(d.id)} aria-label={`${d.name}, ${d.watts} watts. Edit`}><Art k={d.kind || (isOxygen(d) ? 'o2' : 'box')} on={d.on} s={112} /><b>{d.name}</b><small className={d.critical ? 'ess' : ''}>{d.watts} W, {d.critical ? 'can’t stop' : 'can wait'}</small></button><Cord d={d} onToggle={() => dev(d.id, { on: !d.on })} /></div>)}
+      <button className="addgear" style={row.length ? undefined : { marginBottom: 24 }} onClick={() => setAdd(true)}><Icon n="plus" s={34} />Add a device</button></div>
+      <div className="station"><div className="sockets" aria-hidden>{row.map(d => <i key={d.id} />)}<i style={{ width: 130, visibility: 'hidden' }} /></div>
+        <div className="lcd"><div aria-live="polite">{crit ? <><strong><Big h={R} /></strong> <span>{R >= 168 ? 'without the grid' : `until everything stops, ${at === 'now' ? 'from now' : at === 'evening' ? 'from 10 pm' : 'from 8 am'}`}</span></> : <span>Nothing here is marked “can’t stop” yet.</span>}</div><div className="cells" aria-hidden>{Array.from({ length: 16 }, (_, i) => <i key={i} className={i < Math.min(16, Math.ceil(R / 1.5)) && crit ? 'on' : ''} />)}</div></div></div></div></div>
+      <div className="under" style={{ marginTop: 8 }}><fieldset className="seg"><legend>If the power failed</legend>{([['now', 'now'], ['evening', 'at 10 pm'], ['morning', 'at 8 am']] as const).map(([k, l]) => <label key={k}><input type="radio" name="at" checked={at === k} onChange={() => setAt(k)} />{l}</label>)}</fieldset><a className="btn ghost small" href="#/supply">Battery and oxygen</a></div></section>
+    {crit && <div className="cols w"><section className="gap"><h2>{R >= 168 ? 'Nothing runs out within a week' : R > 0 ? `Everything stops at ${clock(from + R * 36e5)}` : 'There is nothing to run it on yet'}</h2>
+      <Burn devices={e.devices} sources={e.sources} startHour={hour} from={from} open={null} onOpen={setOpen} onToggle={(id, on) => dev(id, { on })}>{() => null}</Burn>
+      <ul className="key"><li><i />can’t stop, on the battery</li><li><i className="k-own" />on its own battery or a cylinder</li><li><i className="k-lit" />can wait</li><li><i className="k-off" />stopped</li></ul></section>
+      <section className="gap"><h2>What each plug costs you</h2>{save.length ? <ul className="todo">{save.map(q => <li key={q.id}><a href="#/kit" onClick={ev => { ev.preventDefault(); dev(q.id, { on: false }); }}><Art k={h.devices.find(d => d.id === q.id)!.kind} s={36} /><span><b>{q.name}</b><small>unplug it and gain {dur(q.gain)}</small></span><Icon n="plug" /></a></li>)}</ul> : <p>{h.devices.some(d => !d.on) ? 'Everything that can wait is unplugged. This is as long as it lasts.' : 'Only the things that can’t stop are plugged in, or the battery is big enough not to mind.'}</p>}
+        <p className="quiet">{nf.format(Math.round(usableWh(e.sources)))} Wh reaches the plugs{B.generatorH > 0 && `, after ${dur(B.generatorH)} of generator`}. Typical wattages come from a public calculator. Yours may draw more, so read the label.</p></section></div>}
+    {cur && <Edit d={cur} oxygen={!!h.cylinders?.length && isOxygen(cur)} onClose={() => setOpen(null)} up={p => dev(cur.id, p)} remove={() => { setOpen(null); setUndo(`${cur.name} removed`, q => ({ ...q, households: q.households.map(z => z.id === h.id ? { ...z, devices: z.devices.filter(x => x.id !== cur.id) } : z) })); }} />}
+    {add && <Add onClose={() => setAdd(false)} onPick={k => { up({ devices: [...h.devices, makeDevice(k)] }); setAdd(false); }} />}
+  </Page>;
 }
 
-/** First run: one sentence with three blanks. */
-function First() {
-  const [c, setC] = useState<County | null>(null), [kind, setKind] = useState('o2_5'), [size, setSize] = useState('1000');
-  useNight(() => c ? { ...over(c, 170), amber: true, marks: [{ x: world(c.lon, c.lat)[0], y: world(c.lon, c.lat)[1], kind: 'home', label: 'You' }] } : { ...wholeUS([.38, -.02], 7000), amber: true }, [c]);
-  const make = () => { const wh = SIZES.find(q => q[0] === size)![2]; addHousehold({ ...newHousehold('Home'), fips: c?.fips ?? null, devices: [device(kind)], sources: wh > 0 ? [battery(wh)] : wh < 0 ? [generator(24)] : [] }); };
-  return <Stage className="first"><div className="panel"><h1>Three blanks, then you know.</h1>
-    <form className="mad" onSubmit={e => { e.preventDefault(); make(); }}>
-      <CountyPicker value={c} onPick={setC} label="We live in" />
-      <label className="field"><span>What can’t stop is</span><span className="inp"><select value={kind} onChange={e => setKind(e.target.value)}>{CATALOG.filter(q => q.critical).map(q => <option key={q.kind} value={q.kind}>{q.name}</option>)}</select></span></label>
-      <label className="field"><span>For backup we have</span><span className="inp"><select value={size} onChange={e => setSize(e.target.value)}>{SIZES.map(q => <option key={q[0]} value={q[0]}>{q[1]}</option>)}</select></span></label>
-      <div className="row"><button className="btn">Show me how long it lasts</button><button type="button" className="btn ghost" onClick={() => addHousehold(sampleHousehold())}>Fill in a sample household</button></div></form>
-    <p className="quiet">It stays on this device. Amber lights are homes on powered medical equipment, at each county’s real rate.</p></div></Stage>;
+function Cord({ d, onToggle }: { d: Device; onToggle: () => void }) {
+  return <button className="cord" role="switch" aria-checked={d.on} aria-label={`${d.name} plugged in`} title={d.on ? 'Pull the plug' : 'Plug it back in'} onClick={onToggle}><svg viewBox="0 0 120 128" aria-hidden><path className="wire" d={d.on ? 'M60 0C60 26 34 34 44 58S60 78 60 98' : 'M60 0C60 22 24 26 40 44S76 30 80 48'} /><g className="pl"><rect x={46} y={94} width={28} height={26} rx={7} fill={d.critical ? '#E5533D' : '#F4F7FC'} stroke="#14214A" strokeWidth={3} /><path d="M54 121v13M66 121v13" stroke="#8fa0bd" strokeWidth={5} style={{ stroke: '#8fa0bd' }} /></g></svg></button>;
 }
 
-function Editor({ needPlace }: { needPlace: boolean }) {
-  const s = useStore(), h = active(s)!, up = (p: Parameters<typeof updateHousehold>[1]) => updateHousehold(h.id, p);
-  const { county } = useCounty(h.fips), [open, setOpen] = useState<string | null>(null), [at, setAt] = useState<'now' | 'evening' | 'morning'>('now');
-  const dev = (id: string, p: Partial<Device>) => up({ devices: h.devices.map(d => d.id === id ? { ...d, ...p } : d) });
-  const src = (id: string, p: Partial<Source>) => up({ sources: h.sources.map(d => d.id === id ? { ...d, ...p } : d) });
-  const day0 = new Date(), hr = (x: number) => { const d = new Date(day0); d.setHours(x, 0, 0, 0); if (+d < Date.now()) d.setDate(d.getDate() + 1); return +d; };
-  const from = at === 'now' ? Date.now() : at === 'evening' ? hr(22) : hr(8), hour = localHour(from), R = runway(h.devices, h.sources, hour), crit = h.devices.some(d => d.critical && d.on), save = savings(h.devices, h.sources, hour);
-  useNight(() => county ? { ...over(county, 210, .5), off: [.3, .35], amber: true, marks: [{ x: world(county.lon, county.lat)[0], y: world(county.lon, county.lat)[1], kind: R > 0 ? 'home' : 'dead' }] } : { ...wholeUS([.2, 0]), amber: true }, [county, R > 0]);
-  return <div className="page kit">
-    <header className="kithead"><div><h1>{!crit ? 'What has to stay on?' : R >= 168 ? 'Over a week without the grid' : `${dur(R)} without the grid`}</h1>
-      <p className="lead">{!crit ? 'Add the equipment nobody here can go without.' : save[0] ? `Unplugging the ${save[0].name.toLowerCase()} adds ${dur(save[0].gain)}.` : 'Every light below is a stretch of time something keeps running.'}</p>{crit && h.fips && <p className="onward"><a href="#/past">Would that have been enough last time?</a></p>}</div>
-      <fieldset className="seg"><legend>If the power failed</legend>{([['now', 'now'], ['evening', 'at 10 pm'], ['morning', 'at 8 am']] as const).map(([k, l]) => <label key={k}><input type="radio" name="at" checked={at === k} onChange={() => setAt(k)} />{l}</label>)}</fieldset></header>
-    {h.devices.length > 0 ? <Burn devices={h.devices} sources={h.sources} startHour={hour} from={from} open={open} onOpen={setOpen} onToggle={(id, on) => dev(id, { on })}>
-      {d => <><div className="edit"><Text label="Name" value={d.name} onChange={name => dev(d.id, { name })} /><Num label="Draws" unit="W" value={d.watts} max={5000} onChange={watts => dev(d.id, { watts })} hint="the label on it has the real figure" />
-        <Num label="Runs" unit="h a day" value={d.hoursPerDay} max={24} step={0.5} onChange={hoursPerDay => dev(d.id, { hoursPerDay })} />
-        <label className="field"><span>At</span><span className="inp"><select value={d.when} onChange={e => dev(d.id, { when: e.target.value as Device['when'] })}><option value="any">any time</option><option value="night">night</option></select></span></label>
-        <Num label="Its own battery" unit="h" value={d.internalH} max={72} step={0.5} onChange={internalH => dev(d.id, { internalH })} />
-        {d.critical && <Num label="Works without power" unit="h" value={d.tankH} max={168} step={0.5} onChange={tankH => dev(d.id, { tankH })} hint="oxygen cylinders, manual backup" />}</div>
-        <div className="itemfoot"><label className="check"><input type="checkbox" checked={d.critical} onChange={e => dev(d.id, { critical: e.target.checked })} />Can’t go without it</label><button className="link" onClick={() => up({ devices: h.devices.filter(q => q.id !== d.id) })}>Remove {d.name}</button></div></>}</Burn> : <p className="quiet empty">Nothing plugged in yet.</p>}
-    <div className="under"><ul className="key"><li><i className="k-lamp" />essential, on the shared battery</li><li><i className="k-own" />on its own battery or cylinder</li><li><i className="k-lit" />can wait</li><li><i className="k-off" />stopped</li></ul>
-      <label className="addsel"><span className="vh">Add a device</span><select aria-label="Add a device" value="" onChange={e => { if (e.target.value) { const d = device(e.target.value); up({ devices: [...h.devices, d] }); } }}><option value="">+ Add a device</option>{(['Medical', 'Household'] as const).map(g => <optgroup key={g} label={g}>{CATALOG.filter(c => c.group === g).map(c => <option key={c.kind} value={c.kind}>{c.name} ({c.watts} W)</option>)}</optgroup>)}</select></label></div>
+function Add({ onClose, onPick }: { onClose: () => void; onPick: (k: string) => void }) {
+  const [q, setQ] = useState(''), hits = findDevices(q);
+  return <Pop title="Add a device" onClose={onClose}><Text label="Search by name, or by what it does" value={q} onChange={setQ} placeholder="oxygen, sleep apnea, tube feeding, insulin fridge…" />
+    <div className="found">{hits.map(c => <button key={c.kind} onClick={() => onPick(c.kind)}><Art k={c.kind} /><span><b>{c.name}</b><small>typically {c.watts} W, {c.hoursPerDay === 24 ? 'all day' : `${c.hoursPerDay} h a day`}</small></span><Icon n="plus" /></button>)}{!hits.length && <p>Nothing by that name. Pick something close, then rename it and copy the figure off its label.</p>}</div>
+    <p className="quiet">“Typically” means a published average for that kind of machine, from the University of Colorado Denver’s backup power calculator. The label on yours is the one to trust.</p></Pop>;
+}
 
-    <section className="block"><h2>Backup power</h2>
-      {h.sources.map(q => <div key={q.id} className="srcrow"><Text label="What it is" value={q.name} onChange={name => src(q.id, { name })} />
-        {q.kind === 'battery' ? <><Num label="Capacity" unit="Wh" value={q.wh} max={50000} onChange={wh => src(q.id, { wh })} /><Num label="How many" value={q.qty} min={1} max={20} onChange={qty => src(q.id, { qty })} /><Num label="Usually charged to" unit="%" value={q.chargePct} max={100} onChange={chargePct => src(q.id, { chargePct })} hint={`${nf.format(Math.round(usableWh([q])))} Wh reaches the plug`} /></>
-          : <><Num label="Fuel on hand lasts" unit="h" value={q.fuelH} max={168} onChange={fuelH => src(q.id, { fuelH })} /><Num label="Can supply" unit="W" value={q.maxW} max={20000} onChange={maxW => src(q.id, { maxW })} /><p className="quiet">Run it outdoors, at least 20 feet from doors and windows.</p></>}
-        <button className="link" onClick={() => up({ sources: h.sources.filter(z => z.id !== q.id) })}>Remove<span className="vh"> {q.name}</span></button></div>)}
-      <div className="row"><button className="btn ghost" onClick={() => up({ sources: [...h.sources, battery(1024)] })}>Add a battery</button><button className="btn ghost" onClick={() => up({ sources: [...h.sources, generator()] })}>Add a generator</button></div></section>
-
-    <section className="block"><h2>Who and where</h2>
-      {needPlace && !h.fips && <p className="notice">Add the county first. The forecast depends on it.</p>}
-      <div className="cols4"><Text label="Name for this household" value={h.name} onChange={name => up({ name })} /><CountyPicker value={county} onPick={c => up({ fips: c.fips })} />
-        <Text label="If you have to go, where to?" value={h.destination} onChange={destination => up({ destination })} placeholder="Somewhere with power" /><Num label="Time to get there" unit="min" value={h.travelMin} max={1440} onChange={travelMin => up({ travelMin })} />
-        <Num label="Arrive with at least" unit="h to spare" value={h.reserveH} max={48} step={0.5} onChange={reserveH => up({ reserveH })} />
-        <label className="field"><span>Risk you accept</span><span className="inp"><select value={h.tolerance} onChange={e => up({ tolerance: +e.target.value })}><option value={0.02}>1 in 50</option><option value={0.05}>1 in 20</option><option value={0.1}>1 in 10</option><option value={0.2}>1 in 5</option></select></span><small>chance of still being dark when the battery ends</small></label></div>
-      <p><a href="#/places">See which places near you keep their lights</a></p>
-      <h3>People to call</h3>
-      {h.contacts.map(c => { const uc = (p: object) => up({ contacts: h.contacts.map(q => q.id === c.id ? { ...q, ...p } : q) }); return <div className="contact" key={c.id}><Text label="Role" value={c.role} onChange={role => uc({ role })} /><Text label="Name" value={c.name} onChange={name => uc({ name })} /><Text label="Phone" type="tel" value={c.phone} onChange={phone => uc({ phone })} /><button className="link" onClick={() => up({ contacts: h.contacts.filter(q => q.id !== c.id) })}>Remove<span className="vh"> {c.name}</span></button></div>; })}
-      <button className="btn ghost" onClick={() => up({ contacts: [...h.contacts, { id: uid(), role: '', name: '', phone: '' }] })}>Add a contact</button>
-      <label className="field"><span>Notes for whoever is helping</span><textarea rows={3} value={h.notes} onChange={e => up({ notes: e.target.value })} /></label></section>
-    {crit && <div className="nextbar"><p>{h.fips ? 'Now see how this kit would have done in your county’s worst outages.' : 'Add your county to test this kit against real outages.'}</p><a className="btn" href="#/past">Test it against real outages</a><a className="btn ghost" href="#/card">Make the emergency card</a></div>}
-  </div>;
+function Edit({ d, up, remove, onClose, oxygen }: { d: Device; up: (p: Partial<Device>) => void; remove: () => void; onClose: () => void; oxygen: boolean }) {
+  const [raw, setRaw] = useState(''), L = readLabel(raw);
+  return <Pop title={d.name} onClose={onClose}>
+    <section className="gap"><h3>Read its label</h3><div className="plate" aria-hidden>MODEL AC-5 &nbsp; SN 0042917<br />INPUT <mark>120V~ 60Hz 2.9A</mark> &nbsp; IP21<br />CLASS II &nbsp; TYPE BF</div><p>Look on the back or underneath for a line like the yellow one, with a <b>W</b>, or a <b>V</b> and an <b>A</b>. Type it as it is printed.</p>
+      <Text label="What the label says" value={raw} onChange={setRaw} placeholder="120V 2.9A" />
+      {raw && (L ? <div className="notice row" style={{ justifyContent: 'space-between' }}><span><b style={{ font: '800 1.5rem var(--d)' }}>{L.watts} W</b> at most ({L.how}). {L.watts < d.watts * .5 ? 'That is well under the typical figure. Check you copied the input line.' : 'Labels show the maximum, so this errs towards leaving sooner.'}</span><button className="btn small" onClick={() => { up({ watts: L.watts }); setRaw(''); }}>Use {L.watts} W</button></div> : <p className="quiet">Keep going: it needs watts, or volts and amps.</p>)}</section>
+    <div className="edit"><Text label="Name" value={d.name} onChange={name => up({ name })} /><Num label="Draws" unit="W" value={d.watts} max={5000} onChange={watts => up({ watts })} /><Num label="Runs" unit="h a day" value={d.hoursPerDay} max={24} step={.5} onChange={hoursPerDay => up({ hoursPerDay })} />
+      <label className="field"><span>At</span><span className="inp"><select value={d.when} onChange={e => up({ when: e.target.value as Device['when'] })}><option value="any">any time</option><option value="night">night</option></select></span></label>
+      <Num label="Its own built-in battery" unit="h" value={d.internalH} max={72} step={.5} onChange={internalH => up({ internalH })} />{d.critical && (oxygen ? <p className="quiet">Your cylinders are counted from <a href="#/supply">Battery and oxygen</a>.</p> : <Num label="Works without power" unit="h" value={d.tankH} max={168} step={.5} onChange={tankH => up({ tankH })} hint="cylinders or a manual backup" />)}</div>
+    <label className="check"><input type="checkbox" className="sw" checked={d.critical} onChange={e => up({ critical: e.target.checked })} />Someone can’t go without it</label>
+    <div className="row"><button className="btn" onClick={onClose}>Done</button><button className="link" onClick={remove}>Remove it</button></div></Pop>;
 }

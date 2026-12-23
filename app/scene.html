@@ -1,0 +1,6 @@
+<!doctype html><style>body{margin:0}canvas{position:fixed;inset:0;width:100vw;height:100vh}#b{position:fixed;left:0;right:0;top:14vh;text-align:center;font:800 20vw 'SN Pro Variable';letter-spacing:-.05em;color:#fff}</style><canvas id=s></canvas><div id=b></div><canvas id=t></canvas>
+<script type=module>
+import '@fontsource-variable/sn-pro';import {Street,DAY} from '/src/scene/street.ts';
+const q=new URLSearchParams(location.search),st=new Street(s,t,(i)=>{b.style.color=i=='dark'?'#101B3B':'#fff'});b.textContent=q.get('txt')||'';
+const o={...DAY};for(const [k,v] of q)if(k in o)o[k]=isNaN(+v)?v:+v;st.set(o,+(q.get('at')||.7));window.ok=1;
+</script>

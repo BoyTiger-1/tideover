@@ -1,0 +1,17 @@
+import { MiniNight } from '../ui/pictures';
+
+const THREE: [string, string, number, number, number, string[]][] = [
+  ['While the power is on', 'Get ready, a little each month', 10, 1, 0, ['See which machine drains the battery, and what to unplug first', 'Test the battery, and count on what it really holds', 'Get one relative to say yes, by link', 'Time a drill, so the leave-by time fits your home']],
+  ['When a storm is coming', 'Count back from the first bad hour', 17.4, 1, 1, ['The Weather Service forecast for your county, hour by hour', 'A charge-by time, and a go-by time if you need one', 'Nearby places that kept their lights in past storms', 'Every step in your phone’s calendar']],
+  ['When the power goes out', 'One number, and the next thing to do', 22, .2, 0, ['How long until you have to leave, live', 'One step at a time, in large type', 'What unplugging the fridge buys you', 'Works with no internet, and goes easy on the phone’s battery']],
+];
+export function About({ onStart, onPractice }: { onStart: () => void; onPractice: () => void }) {
+  return <section className="about"><div className="wrap">
+    <h2 style={{ fontSize: 'clamp(2rem,1.4rem + 2.6vw,3.75rem)', maxWidth: '20ch' }}>The whole app changes with the power.</h2>
+    <div className="stack">{THREE.map(([t, sub, hour, lit, storm, li], i) => <article key={t} className="cols" style={{ alignItems: 'center' }}><div className="nightcard" style={{ cursor: 'default', order: i % 2 }}><span className="pic" style={{ aspectRatio: '5/3', borderRadius: 34 }}><MiniNight hour={hour} lit={lit} storm={storm} mine /></span></div><div className="gap"><h2>{t}</h2><p style={{ fontSize: '1.25rem' }}>{sub}.</p><ul className="gap" style={{ gap: 8 }}>{li.map(q => <li key={q} style={{ paddingLeft: 26, position: 'relative' }}><span aria-hidden style={{ position: 'absolute', left: 0, top: '.42em', width: 12, height: 12, borderRadius: 4, background: 'var(--sun)' }} />{q}.</li>)}</ul></div></article>)}</div>
+    <div className="cols"><div className="gap"><h2>Where the times come from</h2><p>A small forecast model reads how many homes are out, the weather warnings and the county’s own record. It was trained on 705,000 U.S. county outages and then tested on 321,296 later ones it had never seen. It was too hopeful in the worst recent storms, so in weather like that the app leans towards leaving early.</p><p><a href="#/method">Read the tests, including where it fails</a></p></div>
+      <div className="gap"><h2>For county emergency planners</h2><p>The same data from above: how many people in each county use equipment that plugs into the wall, which counties to call first tonight, and how many homes a battery-loan scheme would have carried through past outages.</p><p><a href="#/counties">Open the county desk</a></p></div></div>
+    <div className="row"><button className="btn big" onClick={onStart}>Set up my home</button><button className="btn ghost big" onClick={onPractice}>Practise with Hurricane Beryl</button></div>
+    <p className="quiet" style={{ maxWidth: '76ch' }}>Tideover is a planning aid. It is not a medical device, it cannot see your street, and nobody who lives with this equipment has tested it yet. Follow your clinician’s and supplier’s advice over anything here, and call 911 if someone is in trouble. In the story above, the storm and the county’s counts are real; the home is an example with a 300 W concentrator and a 3,072 Wh battery. The county’s record has a gap overnight, so the lights before 10 am are drawn going out evenly.</p>
+  </div></section>;
+}

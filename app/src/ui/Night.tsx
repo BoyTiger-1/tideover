@@ -10,10 +10,10 @@ export function NightProvider({ children, hidden }: { children: ReactNode; hidde
   useEffect(() => { const s = new NightScene(a.current!, b.current!, () => setReady(true)); scene.current = s; if (last.current) s.set(last.current); return () => { s.destroy(); scene.current = null; }; }, []);
   useEffect(() => { const f = () => { if (box.current) box.current.style.opacity = String(Math.max(0, 1 - Math.max(0, scrollY - innerHeight * .12) / (innerHeight * .62))); }; f(); addEventListener('scroll', f, { passive: true }); return () => removeEventListener('scroll', f); }, []);
   const v = useMemo(() => ({ scene, set: (s: Shot) => { last.current = s; scene.current?.set(s); } }), []);
-  return <Ctx.Provider value={v}><div ref={box} className={'night' + (ready ? ' ready' : '')} aria-hidden hidden={hidden}><canvas ref={a} /><canvas ref={b} /></div>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={v}><div ref={box} className={'mapbox' + (ready ? ' ready' : '')} aria-hidden hidden={hidden}><canvas ref={a} /><canvas ref={b} /></div>{children}</Ctx.Provider>;
 }
 /** Point the shared scene somewhere. The shot is rebuilt whenever a dependency changes. */
-export function useNight(make: () => Shot | null, deps: unknown[]) {
+export function useMap(make: () => Shot | null, deps: unknown[]) {
   const { set } = useContext(Ctx);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { const s = make(); if (s) set(s); }, deps);

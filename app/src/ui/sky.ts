@@ -90,7 +90,7 @@ export class NightScene {
     const sh = (t: number, s: string) => { const q = gl.createShader(t)!; gl.shaderSource(q, s); gl.compileShader(q); if (!gl.getShaderParameter(q, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(q)); return q; }, p = gl.createProgram()!;
     gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(p); gl.useProgram(p);
     for (const u of ['tex', 'eye', 'rot', 'f', 'off', 'px', 'near', 'amber', 'halo', 'reg', 'gain']) this.U[u] = gl.getUniformLocation(p, u);
-    gl.enableVertexAttribArray(gl.getAttribLocation(p, 'a')); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.clearColor(.047, .039, .035, 1);
+    gl.enableVertexAttribArray(gl.getAttribLocation(p, 'a')); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.clearColor(.027, .043, .102, 1);
     gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
   }
   private size() { const r = this.cv.getBoundingClientRect(); this.dpr = Math.min(2, devicePixelRatio || 1); this.W = r.width; this.H = r.height; for (const c of [this.cv, this.over]) { c.width = this.W * this.dpr; c.height = this.H * this.dpr; } this.dirty = true; this.wake(); }
@@ -162,7 +162,7 @@ export class NightScene {
       }
     }
     const x = this.ctx; x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
-    if (!gl) { x.fillStyle = '#0C0A09'; x.fillRect(0, 0, W, H); if (this.flat) for (let i = 0; i < this.flat.length; i += 4) { const q = this.project(this.flat[i], this.flat[i + 1], v); if (q[0] < 0 || q[0] > W || q[1] < 0 || q[1] > H) continue; x.fillStyle = this.flat[i + 3] > this.f[this.flat[i + 2]] ? '#E8D9C8' : '#2E2622'; x.fillRect(q[0], q[1], 1.4, 1.4); } }
+    if (!gl) { x.fillStyle = '#070B1A'; x.fillRect(0, 0, W, H); if (this.flat) for (let i = 0; i < this.flat.length; i += 4) { const q = this.project(this.flat[i], this.flat[i + 1], v); if (q[0] < 0 || q[0] > W || q[1] < 0 || q[1] > H) continue; x.fillStyle = this.flat[i + 3] > this.f[this.flat[i + 2]] ? '#E8D9C8' : '#26325C'; x.fillRect(q[0], q[1], 1.4, 1.4); } }
     this.lines(x, v, age);
     for (const m of s.marks ?? []) this.mark(x, m, v);
   }
@@ -170,11 +170,11 @@ export class NightScene {
     const sh = this.shapes, s = this.shot; if (!sh) return; const c = this.cur;
     // County edges are straightened into the camera by an affine fit around the target, good enough at this tilt.
     const o = this.project(c.x, c.y, v), u = c.dist * .12, ax = this.project(c.x + u, c.y, v), ay = this.project(c.x, c.y + u, v), k = KM / u;
-    const flat = c.pitch > 1.2; if (!flat) { for (const f of [...(s.outline ?? []), ...(s.hover ? [s.hover] : [])]) this.ring(x, f, v, f === s.hover ? '#FFC021' : '#F7F0EAB0', f === s.hover ? 2 : 1.3); return; }
+    const flat = c.pitch > 1.2; if (!flat) { for (const f of [...(s.outline ?? []), ...(s.hover ? [s.hover] : [])]) this.ring(x, f, v, f === s.hover ? '#FFC021' : '#EAF1FFB0', f === s.hover ? 2 : 1.3); return; }
     x.save(); x.transform((ax[0] - o[0]) * k, (ax[1] - o[1]) * k, -(ay[0] - o[0]) * k, -(ay[1] - o[1]) * k, o[0], o[1]); x.translate(-c.x / KM, c.y / KM);
     const px = 1 / Math.hypot((ax[0] - o[0]) * k, (ax[1] - o[1]) * k); x.globalAlpha = age;
-    if (s.borders) { x.strokeStyle = '#F7F0EA30'; x.lineWidth = px; x.stroke(sh.states); }
-    x.strokeStyle = '#F7F0EAC0'; x.lineWidth = 1.3 * px; for (const f of s.outline ?? []) { const p = sh.path.get(f); if (p) x.stroke(p); }
+    if (s.borders) { x.fillStyle = '#4F74D21F'; x.fill(sh.states); x.strokeStyle = '#9DB7FF55'; x.lineWidth = px; x.stroke(sh.states); }
+    x.strokeStyle = '#EAF1FFC0'; x.lineWidth = 1.3 * px; for (const f of s.outline ?? []) { const p = sh.path.get(f); if (p) x.stroke(p); }
     if (s.hover) { const p = sh.path.get(s.hover); if (p) { x.strokeStyle = '#FFC021'; x.lineWidth = 2 * px; x.stroke(p); } } x.restore();
   }
   private pts = new Map<number, [number, number][][]>();
@@ -188,8 +188,8 @@ export class NightScene {
     if (m.kind === 'home') { const g = x.createRadialGradient(0, 0, 0, 0, 0, 46); g.addColorStop(0, '#FFC021'); g.addColorStop(.09, '#FFC021'); g.addColorStop(.13, '#FFC02190'); g.addColorStop(.4, '#FFC02130'); g.addColorStop(1, '#FFC02100'); x.fillStyle = g; x.beginPath(); x.arc(0, 0, 46, 0, 7); x.fill(); }
     else if (m.kind === 'dead') { x.strokeStyle = '#FFC021'; x.lineWidth = 1.5; x.beginPath(); x.arc(0, 0, 6, 0, 7); x.stroke(); }
     else if (m.kind === 'ring') { x.strokeStyle = '#FFC021'; x.lineWidth = 1.5; x.beginPath(); x.arc(0, 0, Math.max(3, m.r ?? 10), 0, 7); x.stroke(); }
-    else { x.fillStyle = '#F7F0EA'; x.fillRect(-4, -4, 8, 8); }
-    if (m.label) { x.font = '500 16px "Atkinson Hyperlegible Next Variable",sans-serif'; const w = x.measureText(m.label).width, right = a + 24 + w > this.W - 8, lx = m.under ? -w / 2 : !right ? 16 : a - 24 - w > 8 ? -16 - w : Math.min(-w / 2, this.W - 14 - w - a), ly = m.under || (right && a - 24 - w <= 8) ? 34 : -9; x.fillStyle = '#0C0A09D9'; x.fillRect(lx - 6, ly - 16, w + 12, 23); x.fillStyle = m.kind === 'place' ? '#F7F0EA' : '#FFC021'; x.fillText(m.label, lx, ly); }
+    else { x.fillStyle = '#EAF1FF'; x.fillRect(-4, -4, 8, 8); }
+    if (m.label) { x.font = '700 16px "SN Pro Variable","Atkinson Hyperlegible Next Variable",sans-serif'; const w = x.measureText(m.label).width, right = a + 24 + w > this.W - 8, lx = m.under ? -w / 2 : !right ? 16 : a - 24 - w > 8 ? -16 - w : Math.min(-w / 2, this.W - 14 - w - a), ly = m.under || (right && a - 24 - w <= 8) ? 34 : -9; x.fillStyle = '#070B1AE6'; x.fillRect(lx - 6, ly - 16, w + 12, 23); x.fillStyle = m.kind === 'place' ? '#EAF1FF' : '#FFC021'; x.fillText(m.label, lx, ly); }
     x.restore();
   }
 }
