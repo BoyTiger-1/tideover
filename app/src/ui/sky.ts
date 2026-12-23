@@ -29,7 +29,7 @@ export interface Shot {
   /** show homes on powered equipment in amber */
   amber?: boolean;
   outline?: number[]; hover?: number | null; borders?: boolean; marks?: Mark[]; fast?: boolean;
-}
+ /** counties washed in gold, 0 to 1 */ tint?: Map<number, number>; }
 export const US: Cam = { x: 487.5 * KM, y: -315 * KM, dist: 5900, pitch: 1.42, yaw: 0 };
 
 interface Places { n: number; x: Float32Array; y: Float32Array; cust: Uint16Array; county: Uint16Array; rad: Float32Array }
@@ -173,6 +173,7 @@ export class NightScene {
     const flat = c.pitch > 1.2; if (!flat) { for (const f of [...(s.outline ?? []), ...(s.hover ? [s.hover] : [])]) this.ring(x, f, v, f === s.hover ? '#FFC021' : '#EAF1FFB0', f === s.hover ? 2 : 1.3); return; }
     x.save(); x.transform((ax[0] - o[0]) * k, (ax[1] - o[1]) * k, -(ay[0] - o[0]) * k, -(ay[1] - o[1]) * k, o[0], o[1]); x.translate(-c.x / KM, c.y / KM);
     const px = 1 / Math.hypot((ax[0] - o[0]) * k, (ax[1] - o[1]) * k); x.globalAlpha = age;
+    if (s.tint) for (const [f, a] of s.tint) { const p = sh.path.get(f); if (p) { x.fillStyle = `rgba(255,184,48,${a})`; x.fill(p); x.strokeStyle = '#070B1A'; x.lineWidth = 1.5 * px; x.stroke(p); } }
     if (s.borders) { x.fillStyle = '#4F74D21F'; x.fill(this.land(sh)); x.strokeStyle = '#9DB7FF55'; x.lineWidth = px; x.stroke(sh.states); }
     x.strokeStyle = '#EAF1FFC0'; x.lineWidth = 1.3 * px; for (const f of s.outline ?? []) { const p = sh.path.get(f); if (p) x.stroke(p); }
     if (s.hover) { const p = sh.path.get(s.hover); if (p) { x.strokeStyle = '#FFC021'; x.lineWidth = 2 * px; x.stroke(p); } } x.restore();

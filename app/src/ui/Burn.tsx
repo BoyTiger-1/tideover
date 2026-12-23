@@ -4,7 +4,7 @@ import { clock, dur } from './format';
 
 /** The hours ahead as rows of windows, one row per device. A window is lit while that device would still be running. */
 export function Burn({ devices, sources, startHour, from, tz, open, onOpen, onToggle, children }: { devices: Device[]; sources: Source[]; startHour: number; from: number; tz?: string; open: string | null; onOpen: (id: string | null) => void; onToggle: (id: string, on: boolean) => void; children: (d: Device) => React.ReactNode }) {
-  const [ref, w] = useWidth<HTMLDivElement>(), b = burn(devices, sources, startHour), small = w > 0 && w < 640;
+  const [ref, w] = useWidth<HTMLDivElement>(), b = burn(devices, sources, startHour), small = w > 0 && innerWidth <= 700;
   const span = [12, 24, 48, 72, 120, 168].find(q => q >= Math.max(10, b.R * 1.3)) ?? 168, L = small ? 0 : 268, n = Math.max(12, Math.min(96, Math.floor((w - L) / (small ? 8 : 11)))), step = span / n, cw = (w - L) / n, x = (h: number) => (h / span) * (w - L);
   const rows = [...devices].sort((a, z) => Number(z.critical) - Number(a.critical)), H = 30, dead = b.R < span;
   const tick = span <= 12 ? (small ? 4 : 2) : span <= 24 ? (small ? 6 : 3) : span <= 48 ? (small ? 12 : 6) : span <= 72 ? 12 : 24;

@@ -26,7 +26,7 @@ export const goalOf = (n: Night) => n.raw.destination || 'somewhere with power';
 export function reason(n: Night): string {
   const d = n.view?.decision, t = when(n.leaveAt, n.now, n.tz);
   if (n.left >= 168) return 'Nothing marked “can’t stop” runs out within a week.';
-  if (n.level === 'go') return `${n.left > 0 ? `The equipment has about ${dur(n.left)} left, and the trip uses that up. ` : 'By our sum the backup is already empty. '}${n.raw.destination ? `Go to: ${n.raw.destination}` : 'Go somewhere with power'}. If you can’t travel, call 911.`;
+  if (n.level === 'go') return `${n.left > 0 ? `The equipment has about ${dur(n.left)} left. The trip takes ${dur(n.h.travelMin / 60)}, and ${n.h.reserveH} h is kept spare. ` : 'By our sum the backup is already empty. '}${n.raw.destination ? `Go to: ${n.raw.destination}` : 'Go somewhere with power'}. If you can’t travel, call 911.`;
   if (!d) return n.missing === 'loading' ? `By ${t}. Checking the forecast now.` : `By ${t}. ${n.missing === 'county' ? 'Without your county there is no forecast, so this assumes the power stays out.' : 'The forecast didn’t load, so this assumes the power stays out.'}`;
   if (n.level === 'hold') return `The backup will probably outlast this one. If you’re still dark at ${t}, go anyway.`;
   return `By ${t}, unless the power is back. There’s a ${pct(d.backBefore)} chance it will be.`;
@@ -95,7 +95,7 @@ function Steps({ n, onLeft }: { n: Night; onLeft: () => void }) {
   const left = list.filter(q => !done.includes(q.id)), q = left[0], i = list.length - left.length;
   if (!q) return <div className="step1"><div className="nextcard"><Art k="battery" /><div><h2>Everything is done. Watch the clock.</h2><p>Look at the battery’s display every hour and put the number in. {n.view && !n.view.local && 'Check the outage map again too: two counts show whether crews are gaining on it.'}</p></div><a className="btn" href="#/stretch">Update the battery</a></div><button className="link" style={{ justifySelf: 'start' }} onClick={() => updateOutage({ done: [] })}>Go through the steps again</button></div>;
   return <div className="step1"><header><span>Do this {i === 0 ? 'first' : 'next'}</span><span className="pips" role="img" aria-label={`${i} of ${list.length} done`}>{list.map((z, k) => <i key={z.id} className={done.includes(z.id) ? 'on' : k === list.indexOf(q) ? 'at' : ''} />)}</span></header>
-    <div className="nextcard" style={{ gridTemplateColumns: innerWidth < 700 ? undefined : 'auto 1fr' }} aria-live="polite"><Art k={q.art} /><div><h2>{q.name}</h2><div>{q.body}</div></div></div>
+    <div className="nextcard" style={{ gridTemplateColumns: innerWidth < 700 ? undefined : 'auto minmax(0,1fr)' }} aria-live="polite"><Art k={q.art} /><div><h2>{q.name}</h2><div>{q.body}</div></div></div>
     <div className="row"><button className="btn big green" onClick={() => { if (q.id === 'count') return add(); q.act?.(); if (q.id === 'reach') { updateOutage({ scope: 'wide', done: [...done, 'reach'] }); return; } mark(q.id); }}>{q.yes}</button>{q.extra}{q.skip && <button className="link" onClick={() => mark(q.id)}>Skip</button>}{i > 0 && <button className="link" onClick={() => updateOutage({ done: done.slice(0, -1) })}>Back</button>}</div></div>;
 }
 

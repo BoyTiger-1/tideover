@@ -93,7 +93,7 @@ export function addHousehold(h: Household) { set(s => ({ ...s, households: [...s
 export const markHousehold = (id: string, k: 'letter' | 'card' | 'reminder' | 'registered', t: number | undefined = Date.now()) => set(s => ({ ...s, households: s.households.map(h => h.id === id ? { ...h, marks: { ...h.marks, [k]: t } } : h) }));
 /** One step back, for anything destructive. */
 let undoState: { label: string; prev: State } | null = null; const undoSubs = new Set<() => void>();
-export function setUndo(label: string, fn: (s: State) => State) { const prev = state; set(fn); const mine = { label, prev }; undoState = mine; undoSubs.forEach(f => f()); setTimeout(() => { if (undoState === mine) { undoState = null; undoSubs.forEach(f => f()); } }, 9000); }
+export function setUndo(label: string, fn: (s: State) => State) { const prev = state; set(fn); const mine = { label, prev }; undoState = mine; undoSubs.forEach(f => f()); setTimeout(() => { if (undoState === mine) { undoState = null; undoSubs.forEach(f => f()); } }, 6000); }
 export const undo = () => { if (undoState) { const p = undoState.prev; undoState = null; set(() => p); undoSubs.forEach(f => f()); } };
 export const useUndo = () => useSyncExternalStore(f => { undoSubs.add(f); return () => undoSubs.delete(f); }, () => undoState);
 

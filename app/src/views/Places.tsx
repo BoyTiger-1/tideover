@@ -29,15 +29,15 @@ function Map_({ home, all }: { home: County; all: County[] }) {
   const open = useMemo(() => sh.data?.map(q => ({ q, d: kmBetween(q, home) })).filter(q => q.d < 250).sort((a, b) => a.d - b.d) ?? [], [sh.data, home]);
   useMap(() => {
     const [x, y] = world(home.lon, home.lat), dark = new Map<number, number>([[home.fips, 1]]); for (const p of table) if (p.storms) dark.set(p.fips, 1 - p.kept / p.storms);
-    const known = new Set([home.fips, ...table.filter(p => p.storms >= 4).map(p => p.fips)]), mid = c && !self ? { lon: (home.lon + c.lon) / 2, lat: (home.lat + c.lat) / 2 } : home, o = over(mid, 400, 1.05, 0);
-    return { ...o, off: phone() ? [0, .42] : [.13, .02], dark, dim: f => table.length > 0 && !known.has(f), outline: c ? [c.fips] : [], hover: hov, marks: [{ x, y, kind: 'home', label: 'You' }, ...(c && !self ? [{ x: world(c.lon, c.lat)[0], y: world(c.lon, c.lat)[1], kind: 'place' as const, label: c.name }] : [])] };
+    const known = new Set([home.fips, ...table.filter(p => p.storms >= 4).map(p => p.fips)]), mid = c && !self ? { lon: (home.lon + c.lon) / 2, lat: (home.lat + c.lat) / 2 } : home, o = over(mid, 400, 1.25, 0);
+    return { ...o, tint: new Map(table.filter(p => p.storms >= 4).map(p => [p.fips, .06 + .5 * (p.kept / p.storms) ** 2])), off: phone() ? [0, .42] : [.13, .02], dark, dim: f => table.length > 0 && !known.has(f), outline: c ? [c.fips] : [], hover: hov, marks: [{ x, y, kind: 'home', label: 'You' }, ...(c && !self ? [{ x: world(c.lon, c.lat)[0], y: world(c.lon, c.lat)[1], kind: 'place' as const, label: c.name }] : [])] };
   }, [home, table, first, hov]);
   const save = () => { if (h && c) updateHousehold(h.id, { destFips: c.fips, travelMin: Math.max(driveMin(km(c.fips)), 15), destination: h.destFips === c.fips ? h.destination : h.destination && h.destFips === undefined ? h.destination : `Somewhere in ${placeName(c)}` }); };
   const say = (p: Place) => `kept its lights in ${p.kept} of ${p.storms}`;
   return <><Stage className="places" onHover={setHov} onPick={f => table.some(p => p.fips === f) && setSel(f)} label="Map of nearby counties, brighter where the lights stayed on">
     <div className="panel"><h1>When {home.name} goes dark, who keeps their lights?</h1>
       {near.loading ? <Loading what="nearby records" /> : near.error ? <Failed what="nearby records" error={near.error} /> : !table.length ? <p className="lead">There aren’t enough records for {placeName(home)} to say. Choose somewhere at least an hour away, and ring first.</p> : <>
-        <p className="lead">{good.length ? `Nearest counties that usually did, out of your ${near.data!.hit.length} worst outages since 2018.` : 'No county within 160 miles kept its lights in even half of your worst outages. Plan for a longer trip, or go before the storm.'} Tap any county to check it.</p>
+        <p className="lead">{good.length ? `Nearest counties that usually did, out of your ${near.data!.hit.length} worst outages since 2018.` : 'No county within 160 miles kept its lights in even half of your worst outages. Plan for a longer trip, or go before the storm.'} The brighter a county, the more often it stayed on. Tap one to check it.</p>
         <ul className="picks">{good.map(p => <li key={p.fips}><button aria-pressed={p.fips === first} onClick={() => setSel(p.fips)}><span>{placeName(by.get(p.fips)!)}</span><Dots hits={p.hits} /><small>{mi(km(p.fips))} mi</small></button></li>)}</ul>
         <div><CountyPicker value={null} onPick={q => setSel(q.fips)} label="Where does your friend or relative live?" /></div></>}</div>
     {c && <aside className="panel right" aria-live="polite"><h2>{placeName(c)}</h2>

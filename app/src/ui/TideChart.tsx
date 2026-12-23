@@ -35,7 +35,7 @@ export function TideChart({ share, band, actual, now, tz, maxH, runway, leaveIn,
   const stepH = [1, 2, 3, 6, 12, 24, 48].find(s => (maxH / s) * 62 < w - L) ?? 48;
   const ticks: number[] = [];
   { const first = now - (localHour(now, tz) % 1) * 3600e3; // whole hours in the outage's own time zone
-    for (let k = 0; k <= maxH + 1; k++) { const t = Math.round((first + k * 3600e3) / 6e4) * 6e4, h = (t - now) / 3600e3; if (h < 0 || h > maxH) continue;
+    for (let k = 0; k <= maxH + 1; k++) { const t = Math.floor((first + k * 3600e3) / 6e4 + .02) * 6e4, h = (t - now) / 3600e3; if (h < 0 || h > maxH) continue;
       const hod = +new Date(t).toLocaleString('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: tz }); if (stepH <= 24 ? hod % stepH === 0 : hod === 0 && Math.round(h / 24) % 2 === 0) ticks.push(h); } }
   const h = scrub === null ? null : Math.min(maxH, Math.max(0, scrub));
   const move = (cx: number) => { const r = ref.current!.getBoundingClientRect(); onScrub(Math.min(maxH, Math.max(0, ((cx - r.left - L) / (w - L - R)) * maxH))); };
