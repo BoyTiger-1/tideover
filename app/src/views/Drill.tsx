@@ -11,8 +11,8 @@ export interface DrillStep { name: string; how: string; art: string; /** part of
 export function drillSteps(h: Household): DrillStep[] {
   const crit = h.devices.filter(d => d.critical && d.on), bat = h.sources.find(q => q.kind === 'battery'), gen = h.sources.some(q => q.kind === 'generator'), main = crit[0], who = h.contacts.find(c => c.phone) ?? h.contacts[0];
   return [
-    { name: 'Find a light you can carry', how: 'A torch or a headlamp. Not a candle: oxygen and flames don’t mix.', art: 'light' },
-    ...(main ? [{ name: `Get ${bat ? `the ${bat.name.toLowerCase()}` : h.cylinders?.length ? 'the oxygen cylinder' : gen ? 'to the generator' : 'the backup your supplier gave you'} ${gen && !bat && !h.cylinders?.length ? 'and check the fuel' : `next to the ${main.name.toLowerCase()}`}`, how: 'Bcall them together and touch the plug to the socket. Don’t unplug anything someone is using.', art: bat ? 'battery' : h.cylinders?.length ? 'tank' : gen ? 'generator' : main.kind }] : []),
+    { name: 'Find a light you can carry', how: 'A flashlight or a headlamp. Not a candle: oxygen and flames don’t mix.', art: 'light' },
+    ...(main ? [{ name: `Get ${bat ? `the ${bat.name.toLowerCase()}` : h.cylinders?.length ? 'the oxygen cylinder' : gen ? 'to the generator' : 'the backup your supplier gave you'} ${gen && !bat && !h.cylinders?.length ? 'and check the fuel' : `next to the ${main.name.toLowerCase()}`}`, how: 'Bring them together and touch the plug to the socket. Don’t unplug anything someone is using.', art: bat ? 'battery' : h.cylinders?.length ? 'tank' : gen ? 'generator' : main.kind }] : []),
     { name: 'Point at everything you’d switch off', how: h.devices.some(d => !d.critical) ? h.devices.filter(d => !d.critical).map(d => d.name).join(', ') + '.' : 'Lights, television, chargers.', art: 'fridge' },
     { name: who ? `Find ${who.name || who.role}’s number without your phone` : 'Find your emergency numbers without your phone', how: 'It should be on the card on the fridge.', art: 'phone' },
     { name: 'Pack the bag', how: 'Equipment, chargers, spare tubing or masks, medicines, the emergency card.', art: main?.kind ?? 'box', out: true },

@@ -70,7 +70,7 @@ export function tasks(h: Household, s: Pick<State, 'tests' | 'drills'>, now: num
   const L: Task[] = [
     { id: 'device', done: h.devices.some(d => d.critical && d.on), name: 'List what can’t stop', why: 'So we can work out how long you have.', go: 'kit' },
     { id: 'backup', done: h.sources.length > 0 || !!h.cylinders?.length, name: 'Add your backup', why: 'A battery, a generator, or oxygen cylinders.', go: 'supply' },
-    { id: 'county', done: !!h.fips, name: 'Say where you live', why: 'The forecast and the storm watch need your county.', go: 'settings' },
+    { id: 'county', done: !!h.fips, name: 'Say where you live', why: 'The forecast and the storm watch need your county.', go: 'home' },
     { id: 'place', done: !!h.destination, name: 'Choose where you’d go', why: 'We can show which towns nearby keep their lights.', go: 'places' },
     { id: 'people', done: h.contacts.some(c => c.yes), name: 'Get one person to say yes', why: 'Send a link. They tap what they can do.', go: 'people' },
     { id: 'letter', done: !!h.marks?.letter, name: 'Write to the electric company', why: 'Ask to be on their medical list. The letter is filled in for you.', go: 'papers/letter' },

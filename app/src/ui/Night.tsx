@@ -29,6 +29,6 @@ export function Stage({ children, className = '', onHover, onPick, label }: { ch
 export const phone = () => typeof innerWidth !== 'undefined' && innerWidth <= 900;
 /** Looking down at an angle on one county, leaving room for text on the left. */
 export function over(c: Pick<County, 'lon' | 'lat'>, dist = 150, pitch = .62, yaw = -.1): { cam: Cam; off: [number, number] } {
-  const [x, y] = world(c.lon, c.lat); return { cam: { x, y, dist: phone() ? dist * 1.15 : dist, pitch, yaw }, off: phone() ? [0, -.12] : [.32, -.05] };
+  const [x, y] = world(c.lon, c.lat); return { cam: { x, y, dist: phone() ? dist * 1.15 : dist, pitch, yaw }, off: phone() ? [0, .42] : [.32, -.05] };
 }
-export const wholeUS = (off: [number, number] = [.24, -.04], dist = US.dist): { cam: Cam; off: [number, number] } => phone() ? { cam: { ...US, dist: 5200 }, off: [0, .1] } : { cam: { ...US, dist }, off };
+export const wholeUS = (off: [number, number] = [.24, -.04], dist = US.dist): { cam: Cam; off: [number, number] } => phone() ? { cam: { ...US, dist: 7000 }, off: [0, .5] } : { cam: { ...US, dist }, off };

@@ -1,1 +1,1 @@
-{"name":"Tideover","short_name":"Tideover","start_url":"./","display":"standalone","background_color":"#0C0A09","theme_color":"#0C0A09","description":"Will the battery outlast the outage?","icons":[{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]}
+{"name":"Tideover","short_name":"Tideover","start_url":"./","display":"standalone","background_color":"#4C9BE0","theme_color":"#4C9BE0","description":"How long you have when the power goes out, and when to leave.","icons":[{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]}

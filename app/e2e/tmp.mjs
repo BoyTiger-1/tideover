@@ -1,2 +1,0 @@
-import { launch } from './shot.mjs'; const [out,size,...qs]=process.argv.slice(2),[w,h]=size.split('x').map(Number),b=await launch(),p=await b.newPage({viewport:{width:w,height:h}});p.on('console',m=>console.log(m.text().slice(0,400)));p.on('pageerror',e=>console.log('ERR',e.message));
-for(const [i,q] of qs.entries()){await p.goto('http://localhost:5108/scene.html?'+q);await p.waitForTimeout(2500);await p.screenshot({path:`${out}/sc_${w}_${i}.png`});}await b.close();
