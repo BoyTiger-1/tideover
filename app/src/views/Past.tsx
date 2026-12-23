@@ -19,7 +19,7 @@ const STORMY = ['tropical', 'high_wind', 'tstorm', 'tornado', 'winter', 'ice'];
 
 /** Your kit, on the street, through the worst nights your county really had. */
 export function Past() {
-  const s = useStore(), raw = active(s), h = useMemo(() => raw && effective(raw, s), [raw, s]), { county } = useCounty(h?.fips), [extra, setExtra] = useState(0), [pick, setPick] = useState<string | null>(null), [t, setT] = useState<number | null>(null), [play, setPlay] = useState(false), B = useBoxes();
+  const s = useStore(), raw = active(s), h = useMemo(() => raw && effective(raw, s), [raw, s]), { county } = useCounty(h?.fips), [extra, setExtra] = useState(0), [pick, setPick] = useState<string | null>(null), [t, setT] = useState<number | null>(null), [play, setPlay] = useState(false), B = useBoxes(true);
   const hist = useAsync(() => h?.fips ? loadHistory(h.fips) : Promise.resolve([]), [h?.fips]);
   const rows = useMemo(() => {
     if (!h || !hist.data || !county) return [];
@@ -48,7 +48,7 @@ export function Past() {
         <ol className="strip" aria-label="The worst outages on record" style={{ marginTop: 6 }}>{rows.map(r => { const q = r.at(extra), good = q.dark <= PASS; return <li key={r.e.s}><button className="nightcard" style={{ width: '100%' }} aria-pressed={r === cur} onClick={() => { setPick(r.e.s); setT(null); setPlay(false); scrollTo({ top: 0, behavior: 'smooth' }); }}><span className="pic"><MiniNight hour={(r.start + Math.min(q.R, 119)) % 24} lit={1 - q.dark} storm={r.stormy ? .35 : 0} mine={good} /></span><span><b>{longDate(r.t)}</b><small className={good ? 'good' : 'bad'}>{good ? 'You’d have made it' : `${pct(q.dark)} still dark when it ran out`}</small></span></button></li>; })}</ol></section>
       <section className="cols" style={{ alignItems: 'center' }}><div className="gap"><h2>What a bigger battery would change</h2><p>{next ? `The first step up comes at ${nf.format(next.wh)} Wh, which gets you through ${next.n}. ` : 'No battery up to 12 kWh changes the count. '}{ladder.at(-1)!.n < rows.length && `Even 12 kWh falls short in ${rows.length - ladder.at(-1)!.n}. For those, the plan is to leave.`}</p>
           <label className="field"><span>Extra battery: {extra ? nf.format(extra) + ' Wh' : 'none'}</span><input type="range" min={0} max={24} value={idx} aria-label="Extra battery" onChange={e => { setExtra(+e.target.value * 512); setT(null); }} /></label></div><Ladder data={ladder} total={rows.length} at={idx} pick={i => { setExtra(i * 512); setT(null); }} /></section>
-      <section className="row"><a className="btn" href="#/places"><Icon n="pin" />{ok < rows.length ? 'Find who keeps their lights' : 'See where you could go'}</a><a className="btn ghost" href="#/practice">Practise on a named storm</a></section>
+      <section className="row"><a className="btn" href="#/places"><Icon n="pin" />{ok < rows.length ? 'Find who keeps their lights' : 'See where you could go'}</a><a className="btn ghost" href="#/practice">Practice on a named storm</a></section>
       <p className="quiet" style={{ maxWidth: '72ch' }}>Your backup gets through when no more than 1 in 10 of the homes that went dark were still dark when it ran out. The street follows your county’s hourly record. The weather in the sky is drawn from the warnings in force, not from the actual clouds that day.</p></div></>;
 }
 

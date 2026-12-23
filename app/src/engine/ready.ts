@@ -37,7 +37,7 @@ export interface Step { t: number; what: string; why?: string }
 export function steps(start: number, now: number, o: { battery: boolean; generator: boolean; tanks: boolean; leave: boolean; dest: string; travelMin: number }): Step[] {
   const at = (h: number) => Math.max(now, start - h * 36e5), s: Step[] = [], go = o.travelMin / 60 + 3, full = o.leave ? go + 1 : 3;
   s.push({ t: at(24), what: 'Call the equipment supplier' + (o.tanks ? ' and ask for full spare cylinders' : ''), why: 'They are hardest to reach once a storm starts' });
-  s.push({ t: at(12), what: `Ring ahead to ${o.dest || 'the place you would go'}`, why: 'Check it has power and room for the equipment' });
+  s.push({ t: at(12), what: `Call ahead to ${o.dest || 'the place you would go'}`, why: 'Check it has power and room for the equipment' });
   if (o.leave) s.push({ t: at(go), what: `Leave for ${o.dest || 'somewhere with power'}`, why: 'Before the roads get bad' });
   if (o.battery) s.push({ t: at(full), what: 'Everything charged to 100%', why: 'Power stations, spare batteries, phones' });
   if (o.generator) s.push({ t: at(full), what: 'Fuel for the generator, and a test run outdoors' });

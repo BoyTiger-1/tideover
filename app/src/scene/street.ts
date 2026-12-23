@@ -52,7 +52,7 @@ function noise(): Uint8Array {
 }
 
 /** How tall the painted street is for a window this size. */
-export const townH = (W: number, H: number) => W / H > 1 ? Math.min(H * .48, W * .36) : Math.min(H * .43, W * 1.05);
+export const townH = (W: number, H: number) => W / H > 1 ? Math.min(H * .48, W * .36) : Math.min(H * .36, W * 1.05);
 export class Street {
   want: Look = { ...DAY }; private cur: Look = { ...DAY }; private own = 1; private raf = 0; private W = 0; private H = 0; private k = 1; private t = 0; private last = 0; private started = false;
   private gs: WebGLRenderingContext | null; private gt: WebGLRenderingContext | null; private c2: CanvasRenderingContext2D | null = null;
@@ -106,7 +106,7 @@ export class Street {
     if (a && this.sky) {
       const u = this.sky.u, h = ((c.hour % 24) + 24) % 24, sp = (h - 6) / 13.4, mp = ((h + 5.5) % 24) / 11; a.viewport(0, 0, this.skyC.width, this.skyC.height);
       a.uniform3fv(u('T'), l.top); a.uniform3fv(u('M'), l.mid); a.uniform3fv(u('L'), l.low); a.uniform3fv(u('CL'), l.cloudLit); a.uniform3fv(u('CS'), l.cloudShade); a.uniform1f(u('asp'), W / H); a.uniform1f(u('hz'), hz); a.uniform1f(u('night'), l.night); a.uniform1f(u('cover'), clamp(.2 + c.storm * .8)); a.uniform1f(u('t'), this.t); a.uniform1f(u('wind'), c.wind); a.uniform1f(u('stars'), .35 + .65 * (1 - c.lit / 100));
-      a.uniform2f(u('sun'), .08 + .84 * sp, hz + (1 - hz) * .74 * Math.sin(clamp(sp, -.1, 1.1) * Math.PI)); a.uniform2f(u('moon'), W / H > 1 ? .8 + .15 * mp : .1 + .8 * mp, hz + (1 - hz) * (.3 + .52 * Math.sin(clamp(mp) * Math.PI))); a.drawArrays(a.TRIANGLES, 0, 3);
+      a.uniform2f(u('sun'), .08 + .84 * sp, hz + (1 - hz) * .74 * Math.sin(clamp(sp, -.1, 1.1) * Math.PI)); a.uniform2f(u('moon'), W / H > 1 ? .8 + .15 * mp : 2, hz + (1 - hz) * (W / H > 1 ? .3 + .52 * Math.sin(clamp(mp) * Math.PI) : .16 + .12 * Math.sin(clamp(mp) * Math.PI))); a.drawArrays(a.TRIANGLES, 0, 3);
     } else this.skyC.style.background = `linear-gradient(${[l.top, l.mid, l.low].map(q => `rgb(${q.map(v => Math.round(v * 255)).join()})`).join()})`;
     if (b && this.plate && this.glow && this.rain) {
       b.viewport(0, 0, this.townC.width, this.townC.height); b.clearColor(0, 0, 0, 0); b.clear(b.COLOR_BUFFER_BIT); const hs = .6 - .38 * c.storm, haze = l.low.map((v, i) => v * hs + l.mid[i] * (1 - hs));

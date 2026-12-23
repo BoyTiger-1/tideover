@@ -5,7 +5,7 @@ import { effective, lastTest, tasks, type Task } from '../engine/supply';
 import { alertKind } from '../engine/ready';
 import { active, set, useStore } from '../store';
 import { Modes } from '../App';
-import { useLook } from '../scene/Scene';
+import { streetH, useLook } from '../scene/Scene';
 import { Art } from '../ui/art';
 import { useCounty } from '../ui/bits';
 import { Icon } from '../ui/icons';
@@ -14,16 +14,16 @@ import { dur, localHour, longDate, placeName } from '../ui/format';
 import { go } from '../router';
 
 /** Height of the card at the bottom and where the words at the top end, so the street and the number fit between them. */
-export function useBoxes() {
+export function useBoxes(/** the page has a number in the sky */ big = false) {
   const say = useRef<HTMLDivElement>(null), dock = useRef<HTMLDivElement>(null), [b, set] = useState({ say: 170, dock: 230 });
   useEffect(() => { const f = () => { const s = say.current?.getBoundingClientRect(), d = dock.current?.getBoundingClientRect(); if (s && d) set({ say: s.bottom + scrollY, dock: innerHeight - (d.top + scrollY) }); }; f(); const o = new ResizeObserver(f); if (say.current) o.observe(say.current); if (dock.current) o.observe(dock.current); addEventListener('resize', f); return () => { o.disconnect(); removeEventListener('resize', f); }; }, []);
-  return { say, dock, top: b.say, lift: Math.max(40, b.dock - (innerWidth / innerHeight > 1 ? 70 : 12)) };
+  return { say, dock, top: b.say, lift: Math.max(40, Math.min(b.dock - (innerWidth / innerHeight > 1 ? 70 : 12), big ? innerHeight - streetH() - b.say - (innerWidth / innerHeight > 1 ? 130 : 104) : 1e4)) };
 }
 export const NEXT_ART: Record<Task['id'], string> = { device: 'o2', backup: 'battery', county: 'phone', place: 'light', people: 'phone', letter: 'monitor', card: 'fridge', test: 'battery', drill: 'light' };
 const VERB: Record<Task['id'], string> = { device: 'List it', backup: 'Add backup', county: 'Add my county', place: 'Find places', people: 'Ask someone', letter: 'See the letter', card: 'See the card', test: 'Test it', drill: 'Start the drill' };
 
 export function Today() {
-  const s = useStore(), h = active(s)!, e = effective(h, s), now = Date.now(), { county } = useCounty(h.fips), al = useAsync(() => county && navigator.onLine ? fetchAlerts(county) : Promise.resolve(null), [county?.fips]), B = useBoxes();
+  const s = useStore(), h = active(s)!, e = effective(h, s), now = Date.now(), { county } = useCounty(h.fips), al = useAsync(() => county && navigator.onLine ? fetchAlerts(county) : Promise.resolve(null), [county?.fips]), B = useBoxes(true);
   // Fetched now so they are already on the device when the internet is not.
   useAsync(() => h.fips ? Promise.all([loadNear(h.fips).catch(() => null), loadHistory(h.fips).catch(() => null)]) : Promise.resolve(null), [h.fips]);
   const R = runway(e.devices, e.sources, localHour(now)), crit = h.devices.some(d => d.critical && d.on), T = tasks(h, s, now), next = T.find(t => !t.done), n = T.filter(t => t.done).length, harm = al.data?.list.filter(a => alertKind(a.event)) ?? [], none = crit && R <= 0;

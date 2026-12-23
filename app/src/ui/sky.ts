@@ -173,10 +173,12 @@ export class NightScene {
     const flat = c.pitch > 1.2; if (!flat) { for (const f of [...(s.outline ?? []), ...(s.hover ? [s.hover] : [])]) this.ring(x, f, v, f === s.hover ? '#FFC021' : '#EAF1FFB0', f === s.hover ? 2 : 1.3); return; }
     x.save(); x.transform((ax[0] - o[0]) * k, (ax[1] - o[1]) * k, -(ay[0] - o[0]) * k, -(ay[1] - o[1]) * k, o[0], o[1]); x.translate(-c.x / KM, c.y / KM);
     const px = 1 / Math.hypot((ax[0] - o[0]) * k, (ax[1] - o[1]) * k); x.globalAlpha = age;
-    if (s.borders) { x.fillStyle = '#4F74D21F'; x.fill(sh.states); x.strokeStyle = '#9DB7FF55'; x.lineWidth = px; x.stroke(sh.states); }
+    if (s.borders) { x.fillStyle = '#4F74D21F'; x.fill(this.land(sh)); x.strokeStyle = '#9DB7FF55'; x.lineWidth = px; x.stroke(sh.states); }
     x.strokeStyle = '#EAF1FFC0'; x.lineWidth = 1.3 * px; for (const f of s.outline ?? []) { const p = sh.path.get(f); if (p) x.stroke(p); }
     if (s.hover) { const p = sh.path.get(s.hover); if (p) { x.strokeStyle = '#FFC021'; x.lineWidth = 2 * px; x.stroke(p); } } x.restore();
   }
+  private ground: Path2D | null = null;
+  private land(s: Shapes) { if (!this.ground) { this.ground = new Path2D(); for (const p of s.path.values()) this.ground.addPath(p); } return this.ground; }
   private pts = new Map<number, [number, number][][]>();
   private ring(x: CanvasRenderingContext2D, f: number, v: ReturnType<NightScene['view']>, col: string, w: number) {
     let r = this.pts.get(f); if (!r) { const d = this.shapes!.d.get(f); if (!d) return; r = d.split('M').filter(Boolean).map(q => q.replace('Z', '').split('L').map(z => z.split(',').map(Number) as [number, number])); this.pts.set(f, r); }

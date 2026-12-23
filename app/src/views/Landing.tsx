@@ -6,7 +6,7 @@ import { active, addHousehold, newHousehold, sampleHousehold, useStore, type Hou
 import { beginOutage } from '../live';
 import { go } from '../router';
 import { Mark } from '../App';
-import { useLook } from '../scene/Scene';
+import { streetH, useLook } from '../scene/Scene';
 import { BigWord } from '../ui/pictures';
 import { Start } from './Start';
 import { About } from './About';
@@ -26,13 +26,13 @@ export function Landing({ route }: { route: string[] }) {
   const h = p < .32 ? lerp(1, OUT, seg(p, .03, .3)) : p < .64 ? lerp(OUT, dead + .02, seg(p, .36, .58)) : lerp(dead + .02, 191, seg(p, .68, .9) ** 1.7), t = Date.UTC(2024, 6, 8) + h * 36e5;
   // The county's record has a gap overnight, so between landfall and the first count the lights go out evenly.
   const dark = h < OUT ? 100 - (100 - (out[OUT] ?? 0) / 10) - (out[OUT] ?? 0) / 10 * (1 - seg(h, 9, OUT)) : at(h), lit = 100 - dark, n = Math.round(dark), local = (h + 19) % 24, story = p > .025 && !asking;
-  const storm = h < 9 ? seg(h, 2, 9) : 1 - seg(h, 17, 27), landscape = innerWidth / innerHeight > 1, lift = landscape ? Math.max(60, box.dock - 60) : box.dock - 10;
+  const storm = h < 9 ? seg(h, 2, 9) : 1 - seg(h, 17, 27), landscape = innerWidth / innerHeight > 1, lift = Math.max(40, Math.min(landscape ? box.dock - 60 : box.dock - 10, innerHeight - streetH() - box.say - (landscape ? 130 : 104)));
   useLook(() => ({ hour: local, storm: Math.max(0, storm), wind: Math.max(.15, storm), lit, home: h < OUT || h > 170 ? 'grid' : h < dead ? 'battery' : 'dark', level: h < OUT ? 1 : clamp((dead - h) / R), lift, fast: true }), [h, lit, lift]);
   const said = useMemo(() => {
     if (!m.data || !out.length) return null; const [reps, w, cs] = m.data, rep = reps.find(r => r.id === 'beryl')!, c = cs.find(q => q.fips === HARRIS)!, o = { id: 'x', householdId: demo.id, startedAt: 0, scope: 'wide' as const, readings: [], warnings: null, practice: { id: 'beryl', hour: 2 } };
     const v = assess(demo, o, c, w, 0, rep), left = Math.max(0, runwayLeft(demo, { ...o, practice: undefined, startedAt: Date.UTC(2024, 6, 8, OUT) }, v.now, TZ)); return { dark: survivalAt(v.forecast.mean, left), leave: v.now + Math.max(0, left - 1.75) * 36e5 };
   }, [m.data, out.length]);
-  const practise = () => { beginOutage(had?.fips ? had : addHousehold(sampleHousehold()), { practice: { id: 'beryl', hour: 1 } }); go(''); }, jump = (q: number) => { const r = track.current!; scrollTo({ top: r.offsetTop + q * (r.offsetHeight - innerHeight), behavior: 'instant' }); };
+  const practice = () => { beginOutage(had?.fips ? had : addHousehold(sampleHousehold()), { practice: { id: 'beryl', hour: 1 } }); go(''); }, jump = (q: number) => { const r = track.current!; scrollTo({ top: r.offsetTop + q * (r.offsetHeight - innerHeight), behavior: 'instant' }); };
   const tell = h < 3 ? 'A street of a hundred homes. In one of them, someone breathes with an oxygen concentrator.' : h < 8.6 ? 'Hurricane Beryl is coming in from the Gulf. Everything is still on.' : h < OUT - .2 ? 'The storm comes ashore southwest of Houston before dawn, and the lights start to go.' : h < OUT + .6 ? `By ten, ${n} of every 100 homes in Harris County are dark. The battery takes over.` : h < dead ? `${dur(dead - h)} left in the battery. ${n} of 100 homes are still dark.` : h < dead + 1.5 ? `The battery is empty. ${n} of 100 homes are still dark.` : p < .92 ? `${day(t, TZ)}. ${n} of 100 are still dark.` : said ? `Two hours in, Tideover would have said: leave by ${clock(said.leave, TZ)}. It put the chance of still being dark when the battery ended at ${pct(said.dark)}.` : '';
   const hourText = new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', ...(Math.abs(h - dead) < .4 ? { minute: '2-digit' } : {}), timeZone: TZ }), [num, ap] = hourText.split(/\s/);
   return <><div className="land" ref={track}><div className="pin">
@@ -40,7 +40,7 @@ export function Landing({ route }: { route: string[] }) {
     <div className="say" ref={say}>{story ? <p className="when">{new Date(t).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: TZ })}, Houston</p> : <h1>When the power goes out, know how long you have and when to leave.</h1>}</div>
     <BigWord bare len={num.length * (num.includes(':') ? .9 : 1) + 1.1} top={box.say} lift={lift}>{num}<small>{ap}</small></BigWord>
     <div className="dock" ref={dock}>{!story ? <Start preset={preset} onSample={() => { addHousehold(sampleHousehold()); go(''); }} onBusy={setAsking} /> : <div className="tellrow"><p aria-live="off">{tell}</p>
-      {p > .92 ? <div className="row"><button className="btn" onClick={() => jump(0)}>Set up my home</button><button className="btn ghost" onClick={practise}>Try this storm</button></div> : <button className="btn" onClick={() => jump(0)}>Set up my home</button>}
+      {p > .92 ? <div className="row"><button className="btn" onClick={() => jump(0)}>Set up my home</button><button className="btn ghost" onClick={practice}>Try this storm</button></div> : <button className="btn" onClick={() => jump(0)}>Set up my home</button>}
       <div className="time"><input type="range" min={0} max={1000} value={Math.round(p * 1000)} aria-label="Move through the storm" aria-valuetext={`${day(t, TZ)} ${clock(t, TZ)}, ${n} of 100 homes dark`} onChange={e => jump(+e.target.value / 1000)} /></div></div>}</div>
-  </div></div><About onStart={() => jump(0)} onPractice={practise} /></>;
+  </div></div><About onStart={() => jump(0)} onPractice={practice} /></>;
 }

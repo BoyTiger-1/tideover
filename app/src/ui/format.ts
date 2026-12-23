@@ -1,5 +1,7 @@
 export const nf = new Intl.NumberFormat('en-US');
 export const compact = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
+/** For the middle of a sentence: “oxygen concentrator, 5 L”, but still “CPAP”. */
+export const low = (s: string) => /^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s;
 export function pct(p: number): string {
   if (p > 0 && p < 0.01) return 'under 1%';
   if (p > 0.99 && p < 1) return 'over 99%';
