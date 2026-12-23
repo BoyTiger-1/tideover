@@ -29,7 +29,7 @@ export function reason(n: Night): string {
   if (n.level === 'go') return `${n.left > 0 ? `The equipment has about ${dur(n.left)} left. The trip takes ${dur(n.h.travelMin / 60)}, and ${n.h.reserveH} h is kept spare. ` : 'By our sum the backup is already empty. '}${n.raw.destination ? `Go to: ${n.raw.destination}` : 'Go somewhere with power'}. If you can’t travel, call 911.`;
   if (!d) return n.missing === 'loading' ? `By ${t}. Checking the forecast now.` : `By ${t}. ${n.missing === 'county' ? 'Without your county there is no forecast, so this assumes the power stays out.' : 'The forecast didn’t load, so this assumes the power stays out.'}`;
   if (n.level === 'hold') return `The backup will probably outlast this one. If you’re still dark at ${t}, go anyway.`;
-  return `By ${t}, unless the power is back. There’s a ${pct(d.backBefore)} chance it will be.`;
+  return `By ${t}, unless the power is back. There’s ${/^(8|11%|18%|under|over)/.test(pct(d.backBefore)) ? 'an' : 'a'} ${pct(d.backBefore)} chance it will be.`;
 }
 
 function Tonight({ n }: { n: Night }) {

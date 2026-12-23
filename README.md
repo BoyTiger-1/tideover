@@ -8,7 +8,7 @@ Tideover is for people at home on oxygen concentrators, ventilators and feeding 
 
 Built for ForgeHacks, December 2026. Track: AI for Social Good. It also fits Smart Infrastructure.
 
-![Southeast Texas during Hurricane Beryl, one light per 120 customers](docs/01-storm.png)
+![A calm evening: how long the equipment would run if the power failed now](docs/02-today.png)
 
 ## The problem
 
@@ -18,27 +18,39 @@ Waiting too long is dangerous. Leaving every time isn't free either, because mov
 
 ## What it does
 
-| Page | |
+The whole interface changes with the state of the power.
+
+- **Power on.** How long you'd have if it failed now, and the next useful thing to do.
+- **Storm coming.** A countdown to being out of the door, worked back from the National Weather Service forecast, with one task at a time.
+- **Power out.** One number, one step at a time, and four tabs: Now, Stretch, Leave, Call.
+
+| Part | |
 |---|---|
-| Kit | Three blanks give a first answer: where you live, what can't stop, what backs it up. Then every device gets its own row on a timeline, and you can switch things off and watch the hours change. |
-| Power is out | Flip the switch. You get a leave-by time, the odds behind it, and what to unplug to buy time. Enter a customer count from the utility's map and the forecast sharpens. |
-| Past outages | Runs your kit through your county's ten worst outages since 2018, and shows what a bigger battery would have changed. |
-| Where to go | Shows which counties near you kept their lights during those same ten outages, the emergency departments there, and shelters open now. One tap makes a place the plan. |
-| Before a storm | Reads the National Weather Service forecast for your county, finds the first hour that could take the power out, and counts back from it. The steps go into your calendar. |
-| Card and link | A printed page for the fridge, and a link or QR code for whoever would help. The link opens the plan with a live countdown. The plan is inside the link and never reaches a server. |
-| Practice | Go through Beryl, Helene, Milton and other 2024-25 storms hour by hour, then reveal what really happened. |
-| Counties | For emergency managers. Each county page has a battery-loan planner: pick a battery size and see how many people on equipment it would have carried through each past outage. The call list takes tonight's counts and ranks counties by people likely to be dark in 8 hours. Both export CSV. |
+| Setup | Three taps from a stranger to a first answer: what can't stop, what would run it, where you live. |
+| Devices | Search by everyday words, read the watts or amps off a label, and pull a plug to see the hours it buys. |
+| Battery and oxygen | Power stations, generators and cylinders. A cylinder's time comes from its size, gauge and prescribed flow. A monthly test corrects a fading battery, with a calendar file to remind you. |
+| Power's out | One tap. Starts with "Is everyone breathing easily?", then what to unplug, whom to tell, and the customer count that sharpens the forecast. Gives a leave-by time, an alarm for it, and reads it aloud. |
+| Practice | A timed drill whose minutes come off your leave-by time, and nine real 2024-25 storms to live through hour by hour and check against what happened. |
+| People | Send a link. The person ticks what they could do, sends it back, and their porch light comes on. In an outage the same link carries a live countdown. |
+| Card and letter | A card for the fridge with a QR code, one for a wallet, and a letter asking the electric company about its medical list. |
+| Where you'd go | Which nearby counties kept their lights in your county's ten worst outages, with emergency departments and open shelters. |
+| Worst nights | Your kit against those ten outages, on a street of 100 homes, and what a bigger battery would have changed. |
+| History | Outages, drills and battery tests, with practice marked as practice. |
+| County desk | For emergency planners: rank tonight's outages by people on equipment likely to be dark in 8 or 24 hours, size a battery-loan scheme from past outages, print a flyer, export CSV. |
+
+It works offline once it has loaded, and needs no account. What you type stays on the device, except what you put in a link you choose to send. More on who it's for in [docs/PRODUCT.md](docs/PRODUCT.md), how it could be paid for in [docs/BUSINESS.md](docs/BUSINESS.md), and the first minute in [docs/FIRST_RUN.md](docs/FIRST_RUN.md).
 
 ### When it doesn't know
 
 This is advice for people on life-support equipment, so gaps count against staying. The app leans towards leaving early, and says why on the page, when any of these is true: no customer count, a count over 3 hours old, warnings unknown or over 6 hours old, a severe storm, a county with fewer than 20 outages on record, or an outage past five days. A count over 12 hours old is not used at all. For a small local fault it never says "you can wait". With no recent reading from the power station's display it takes 10% off the hours it worked out. If the model can't load, it assumes the power stays out and still gives a time. If only half of a weather forecast loads, it calls the outlook unknown.
 
-![Practice mode, one hour into Beryl](docs/02-power-out.png)
-![The forecast and the battery on one clock](docs/03-forecast.png)
-![Which nearby counties kept their lights](docs/05-where-to-go.png)
-![Counting back from a hurricane warning](docs/06-before-a-storm.png)
-![County call list](docs/07-call-list.png)
-![On a phone](docs/12-phone.png)
+![Power out: one number and one step](docs/04-power-out.png)
+![Storm coming](docs/03-storm-coming.png)
+![Devices](docs/06-devices.png)
+![Worst nights on record](docs/09-worst-nights.png)
+![Which nearby counties kept their lights](docs/10-where-to-go.png)
+![County desk, Hurricane Beryl](docs/13-county-desk.png)
+![The three states on a phone](docs/15-phone.png)
 
 ## Run it
 
@@ -59,7 +71,7 @@ Oak Ridge's EAGLE-I records say how many customers were out in each U.S. county 
 
 The model is a small neural network (66,925 weights, 268 KB) trained from scratch in PyTorch on 2.5 million moments from 705,000 county outages. It reads 50 inputs: the size and trend of the outage, how hard the rest of the state is hit, National Weather Service warnings, the county's history, season and hour. It outputs restoration rates over 15 stretches of time up to a week, plus a kindest-tenth and worst-tenth edge. Groups of inputs were hidden at random in training, so it still gives an answer when all you know is where you are and when the lights went out.
 
-In the browser the network runs in about a page of hand-written TypeScript. A test checks it against PyTorch to within 0.00002.
+In the browser the network runs in about a page of TypeScript. A test checks it against PyTorch to within 0.00002.
 
 ```mermaid
 flowchart LR
@@ -119,7 +131,7 @@ Other limits:
 
 - It forecasts for a county, not a street. One downed line at your own house can take much longer.
 - The worst-tenth edge is too tight early on. At 4 hours ahead, 22% of outcomes were worse than it. By 12 hours it is 11%.
-- The record behind "Before a storm" is from 2018 to 2023 and was too low for recent hurricanes: 7.8 in 100 homes lost power under tropical warnings then, 17.6 in 100 in 2024 and 2025. The page says so.
+- The record behind "Storm coming" is from 2018 to 2023 and was too low for recent hurricanes: 7.8 in 100 homes lost power under tropical warnings then, 17.6 in 100 in 2024 and 2025. The page says so.
 - With only 8 hours of battery and no customer count, the app will almost never say "you can wait". That is deliberate, and it will send some people out for nothing.
 - "Where to go" is about whole counties. A county that kept its lights can still have dark streets, and the drive time is an estimate from straight-line distance.
 - EAGLE-I has gaps. We repaired them by rule and left out about 4 million county-hours that could have been either a recovery or a dead feed.
@@ -127,11 +139,11 @@ Other limits:
 - The public live feed of county outages had stopped updating when we checked in December 2026. The app refuses a feed older than 3 hours and asks for a count instead.
 - No patient, caregiver or clinician has tested it. It is a planning aid and not a medical device.
 
-The lights on the home page follow real county outage counts, but their exact positions are illustrative.
+The street of 100 homes is a drawing. How many of its windows are dark follows the real county count, and which ones is made up. On the opening page we bridged a gap in the Beryl feed between 11 am and 2 pm with a straight line. On the county map, light positions inside a county are illustrative.
 
 ## Repository
 
-- `app/` React, TypeScript, Vite. `src/engine` holds the model, features, kit simulator and decision rule. `src/views` holds the pages.
+- `app/` React, TypeScript, Vite. `src/engine` holds the model, features, kit simulator and decision rule. `src/scene` draws the street, `src/views` holds the pages.
 - `pipeline/` data, training and the caution-rule test (`k3`, `07_safety_rule.py`). Not needed to run the app.
 - `IDEA.md` how the idea was picked and what already exists.
 
@@ -145,6 +157,6 @@ The lights on the home page follow real county outage counts, but their exact po
 - Open shelters: FEMA's public OpenShelters service, read live
 - Typical device wattages from the University of Colorado Denver backup power calculator
 - EIA Electric Power Annual, table 11.1
-- Atkinson Hyperlegible Next and Mono, SIL Open Font License
+- SN Pro and Atkinson Hyperlegible Next, SIL Open Font License
 
 The QR code is drawn by `uqr` (MIT). Code is under the MIT licence.
