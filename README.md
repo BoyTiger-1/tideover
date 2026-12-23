@@ -148,7 +148,3 @@ The lights on the home page follow real county outage counts, but their exact po
 - Atkinson Hyperlegible Next and Mono, SIL Open Font License
 
 The QR code is drawn by `uqr` (MIT). Code is under the MIT licence.
-
-## AI tools used
-
-The code, the training pipeline and the first drafts of the text were written with Claude Code, an AI coding assistant. The forecasting model is our own, trained from scratch. The app calls no hosted AI service.

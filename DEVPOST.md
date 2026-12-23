@@ -49,8 +49,6 @@ The app is React and TypeScript. The network, the battery simulator and the deci
 
 There is no API key and no hosted AI. What you enter stays on your device.
 
-We used Claude Code, an AI coding assistant, to write code and draft text.
-
 ## Challenges we ran into
 
 Outage feeds drop to zero when a utility's website fails, which looks exactly like everyone getting power back. We had to repair those gaps by rule, and leave out about 4 million county-hours we couldn't judge.
